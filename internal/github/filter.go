@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/yuler/gh-recap/internal/model"
 )
@@ -62,6 +63,27 @@ func convertPR(pr gqlPullRequest, full bool) model.PullRequest {
 // repositories are dropped. The default read is public and private.
 func allowRepo(isPrivate, publicOnly bool) bool {
 	return !publicOnly || !isPrivate
+}
+
+// inWindow reports whether ts falls inside [from, to], endpoints included.
+func inWindow(ts, from, to time.Time) bool {
+	return !ts.Before(from) && !ts.After(to)
+}
+
+// prInWindow decides whether an authored PR belongs to the collection window.
+//
+// GitHub's contributionsCollection returns a calendar day and ignores the clock.
+// from/to are sent in the window timezone so that date is the local day; each
+// PR is still re-checked against the exact window. A merged PR counts when it
+// was merged in the window; an unmerged PR counts when it was opened or updated in it.
+func prInWindow(pr model.PullRequest, from, to time.Time) bool {
+	if pr.MergedAt != nil {
+		return inWindow(*pr.MergedAt, from, to)
+	}
+	if inWindow(pr.CreatedAt, from, to) {
+		return true
+	}
+	return inWindow(pr.UpdatedAt, from, to)
 }
 
 func matchesFilter(nameWithOwner, orgFilter, repoFilter string) bool {

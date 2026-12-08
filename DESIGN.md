@@ -33,7 +33,9 @@ In an AI-first coding workflow (AI writes code → PR → Agent review → human
 
 GitHub's `/users/{user}/events` REST endpoint is capped at 300 events and drops commits in large pushes (>20 commits). Instead, `gh-recap` combines:
 
-1. **GraphQL `contributionsCollection(from, to)` + merged PR search** — discovers active repositories, PRs authored/merged, PRs reviewed, Issues created, and commit counts per repo across personal + org + private repos. `from`/`to` are formatted in the window timezone: the collection reads the calendar date from that string, and a UTC conversion shifts the day backward in zones ahead of UTC.
+1. **GraphQL `contributionsCollection(from, to)` + merged PR search** — discovers active repositories, PRs authored/merged, PRs reviewed, Issues created, and commit counts per repo across personal + org + private repos.
+   - `from`/`to` are formatted in the window timezone. The collection reads the calendar date from that string and ignores the clock; converting local midnight to UTC shifts the day backward in zones ahead of UTC.
+   - The collector still re-filters every returned node against its own timestamp (`mergedAt` for merged PRs, `createdAt`/`updatedAt` for open PRs, `submittedAt` for reviews, `createdAt` for issues), because a day bucket is wider than an exact window. The merged-PR `search` query already filters correctly server-side.
 2. **REST / GraphQL enrichment (concurrent per repo)** — fetches PR metadata (`+additions/-deletions`, state, mergedAt, optional truncated body/commit SHAs via `--full`, optional changed files via `--include-files`), non-PR direct commits (deduplicated against PR commit SHAs), and Releases published in the window.
 3. **Deduplication & Noise Reduction** — commits belonging to a PR are deduplicated against direct commits (and nested under that PR with `--full`); merge commits and bot-authored noise are filtered cleanly.
 
