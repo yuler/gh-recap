@@ -4,6 +4,16 @@
 
 A `gh` CLI extension that collects, deduplicates, and structures your daily GitHub activities across all personal and org repositories (public and private by default) into clean Markdown, JSON, or shareable SVG/PNG posters — built for high-velocity AI-assisted coding workflows.
 
+## Screenshots
+
+The three poster styles, each in light and dark themes (rendered from sample data):
+
+| Style    | Light                                       | Dark                                      |
+| -------- | ------------------------------------------- | ----------------------------------------- |
+| receipt  | ![receipt light](shots/receipt-light.png)   | ![receipt dark](shots/receipt-dark.png)   |
+| code     | ![code light](shots/code-light.png)         | ![code dark](shots/code-dark.png)         |
+| terminal | ![terminal light](shots/terminal-light.png) | ![terminal dark](shots/terminal-dark.png) |
+
 ## Motivation
 
 When AI agents write code, open PRs, review, and ship 50–100 commits a day, it's easy to lose track of what actually happened. `gh-recap` focuses strictly on **fast, deterministic data collection and aggregation** (grouping noisy commits under their PRs and repos), so you can skim it directly, feed it into an AI Agent (via the companion Skill), or export a crisp poster image to share.

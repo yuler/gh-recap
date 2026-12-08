@@ -4,6 +4,16 @@
 
 `gh` CLI 扩展。它收集、去重并整理你在个人仓库和组织仓库里的每日 GitHub 活动（默认包含公开和私有仓库），输出干净的 Markdown、JSON，或可分享的 SVG/PNG 海报。面向高节奏的 AI 辅助开发。
 
+## 截图
+
+三种海报风格，分别展示浅色和深色主题（使用示例数据渲染）：
+
+| 风格     | 浅色                                       | 深色                                      |
+| -------- | ------------------------------------------ | ----------------------------------------- |
+| receipt  | ![receipt 浅色](shots/receipt-light.png)   | ![receipt 深色](shots/receipt-dark.png)   |
+| code     | ![code 浅色](shots/code-light.png)         | ![code 深色](shots/code-dark.png)         |
+| terminal | ![terminal 浅色](shots/terminal-light.png) | ![terminal 深色](shots/terminal-dark.png) |
+
 ## 为什么做
 
 AI agent 写代码、开 PR、评审、发布，一天 50–100 个 commit 之后，很难记清真正发生了什么。`gh-recap` 只做**快速、确定的数据收集和聚合**（把嘈杂的 commit 归到对应的 PR 和仓库下面），方便你直接扫一眼、交给 AI Agent（配套 Skill）总结，或导出一张海报分享。
