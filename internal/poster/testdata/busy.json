@@ -1,0 +1,688 @@
+{
+  "user": "yuler",
+  "from": "2026-12-07T00:00:00+08:00",
+  "to": "2026-12-07T23:59:59.999999999+08:00",
+  "timezone": "Asia/Shanghai",
+  "summary": {
+    "active_repos": 13,
+    "prs_authored": 23,
+    "prs_merged": 21,
+    "prs_reviewed": 0,
+    "pr_commits": 61,
+    "direct_commits": 43,
+    "issues": 2,
+    "releases": 14,
+    "additions": 28431,
+    "deletions": 5642
+  },
+  "repos": [
+    {
+      "repo": "yuler/airvoice",
+      "url": "https://github.com/yuler/airvoice",
+      "is_private": false,
+      "pull_requests": [
+        {
+          "number": 88,
+          "title": "✨ [android] Match iOS sheet chrome and auto-focus keyboard on Home return",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/88",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 844,
+          "deletions": 128,
+          "changed_files": 1,
+          "commit_count": 2,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 87,
+          "title": "✨ [desktop,mobile] Add remote voice target indicators and mobile quick toggle",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/87",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 580,
+          "deletions": 69,
+          "changed_files": 1,
+          "commit_count": 3,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 86,
+          "title": "✨ [ios,android] Quiet remote-voice listening UI without layout jump",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/86",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 39,
+          "deletions": 63,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 85,
+          "title": "✨ [desktop] Add key-listening voice hotkey recorder and Wayland trigger tip",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/85",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 992,
+          "deletions": 76,
+          "changed_files": 1,
+          "commit_count": 3,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 84,
+          "title": "✨ [android,desktop] Improve remote voice IME calibration, preferred device routing, and Linux global hotkey",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/84",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 474,
+          "deletions": 50,
+          "changed_files": 1,
+          "commit_count": 2,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 82,
+          "title": "✨ [desktop] Auto-update installed airvoice CLI to match desktop version",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/82",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 506,
+          "deletions": 0,
+          "changed_files": 1,
+          "commit_count": 2,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 81,
+          "title": "✨ [host,desktop] Add PC-triggered mobile voice input and global hotkey",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/81",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 2444,
+          "deletions": 83,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 80,
+          "title": "✨ [ios] Add PC-triggered native dictation via SFSpeechRecognizer",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/80",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 1482,
+          "deletions": 14,
+          "changed_files": 1,
+          "commit_count": 2,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 79,
+          "title": "✨ [android] Add PC-triggered voice input via AccessibilityService",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/79",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 1645,
+          "deletions": 27,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 78,
+          "title": "📝 [docs] Add PC-triggered mobile voice input design spec [skip release]",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/78",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 209,
+          "deletions": 0,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 77,
+          "title": "✨ [mobile] Add quick auto-send toggle to home screen",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airvoice/pull/77",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 341,
+          "deletions": 59,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        }
+      ],
+      "issues": [
+        {
+          "number": 83,
+          "title": "🐛 [desktop] Staged auto-updater helper busy-polls every 50ms until app quits",
+          "state": "OPEN",
+          "url": "https://github.com/yuler/airvoice/issues/83",
+          "created_at": "2026-12-07T12:00:00+08:00"
+        }
+      ],
+      "releases": [
+        {
+          "tag_name": "v0.6.22",
+          "url": "https://github.com/yuler/airvoice/releases/tag/v0.6.22",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.6.21",
+          "url": "https://github.com/yuler/airvoice/releases/tag/v0.6.21",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.6.20",
+          "url": "https://github.com/yuler/airvoice/releases/tag/v0.6.20",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.6.19",
+          "url": "https://github.com/yuler/airvoice/releases/tag/v0.6.19",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.6.18",
+          "url": "https://github.com/yuler/airvoice/releases/tag/v0.6.18",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.6.17",
+          "url": "https://github.com/yuler/airvoice/releases/tag/v0.6.17",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.6.16",
+          "url": "https://github.com/yuler/airvoice/releases/tag/v0.6.16",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        }
+      ]
+    },
+    {
+      "repo": "yuler/dustlight",
+      "url": "https://github.com/yuler/dustlight",
+      "is_private": true,
+      "pull_requests": [
+        {
+          "number": 98,
+          "title": "✨ [ios] Adaptive five-posture layouts, local Dust Rank, and PR screenshots",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/dustlight/pull/98",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 6185,
+          "deletions": 1704,
+          "changed_files": 1,
+          "commit_count": 32,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 105,
+          "title": "⚡ [ci] Share DerivedData and support xcodebuild job cap",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/dustlight/pull/105",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 22,
+          "deletions": 10,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        }
+      ],
+      "issues": [
+        {
+          "number": 104,
+          "title": "⚡ [ci] Optimize macmini-dustlight self-hosted runner build & test speed",
+          "state": "CLOSED",
+          "url": "https://github.com/yuler/dustlight/issues/104",
+          "created_at": "2026-12-07T12:00:00+08:00"
+        }
+      ],
+      "releases": [
+        {
+          "tag_name": "v0.0.63",
+          "url": "https://github.com/yuler/dustlight/releases/tag/v0.0.63",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.0.62",
+          "url": "https://github.com/yuler/dustlight/releases/tag/v0.0.62",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.0.61",
+          "url": "https://github.com/yuler/dustlight/releases/tag/v0.0.61",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.0.60",
+          "url": "https://github.com/yuler/dustlight/releases/tag/v0.0.60",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.0.59",
+          "url": "https://github.com/yuler/dustlight/releases/tag/v0.0.59",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        }
+      ]
+    },
+    {
+      "repo": "yuler/ear",
+      "url": "https://github.com/yuler/ear",
+      "is_private": false,
+      "pull_requests": [
+        {
+          "number": 72,
+          "title": "✨ [web] Redesign landing page with Sonic Ember theme, custom icons, and visual-first layout",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/ear/pull/72",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 3154,
+          "deletions": 2637,
+          "changed_files": 1,
+          "commit_count": 5,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 71,
+          "title": "✨ [web] Redesign landing page in Bento style with Ear Mirror",
+          "state": "CLOSED",
+          "url": "https://github.com/yuler/ear/pull/71",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 2597,
+          "deletions": 2614,
+          "changed_files": 1,
+          "commit_count": 3
+        },
+        {
+          "number": 73,
+          "title": "🐛 [ios] Fix infinite SwiftUI render loop in PlayerPiPController on video open",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/ear/pull/73",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 120,
+          "deletions": 28,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 74,
+          "title": "🐛 [web] Split GitHub Pages upload and deploy into separate jobs",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/ear/pull/74",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 14,
+          "deletions": 9,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        }
+      ],
+      "releases": [
+        {
+          "tag_name": "v0.0.63",
+          "url": "https://github.com/yuler/ear/releases/tag/v0.0.63",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "tag_name": "v0.0.62",
+          "url": "https://github.com/yuler/ear/releases/tag/v0.0.62",
+          "published_at": "2026-12-07T12:00:00+08:00"
+        }
+      ]
+    },
+    {
+      "repo": "yuler/typo",
+      "url": "https://github.com/yuler/typo",
+      "is_private": false,
+      "pull_requests": [
+        {
+          "number": 108,
+          "title": "✨ [cli]: Add standalone Rust CLI engine for text refinement and storage",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/typo/pull/108",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 6256,
+          "deletions": 0,
+          "changed_files": 1,
+          "commit_count": 3,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 105,
+          "title": "🐛 [desktop]: Fix Wayland selection capture for XWayland apps and add Omarchy indicator setup",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/typo/pull/105",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 1260,
+          "deletions": 116,
+          "changed_files": 1,
+          "commit_count": 10,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 94,
+          "title": "✨ [desktop,core]: Add hostname to User-Agent for device identification",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/typo/pull/94",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 41,
+          "deletions": 6,
+          "changed_files": 1,
+          "commit_count": 3,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        },
+        {
+          "number": 78,
+          "title": "✨ Add GET /api/v1/session and deprecate session heartbeat",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/typo/pull/78",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 81,
+          "deletions": 31,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        }
+      ]
+    },
+    {
+      "repo": "yuler/side-hanlin",
+      "url": "https://github.com/yuler/side-hanlin",
+      "is_private": true,
+      "direct_commits": [
+        {
+          "sha": "ab36d72ab36d72ab36d72ab36d72ab36d72ab36d",
+          "message": "✨ [screenwriter] Add admin management for profiles, join reviews, and inquiries",
+          "url": "https://github.com/yuler/side-hanlin/commit/ab36d72ab36d72ab36d72ab36d72ab36d72ab36d",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 87,
+          "deletions": 18
+        },
+        {
+          "sha": "21301ac21301ac21301ac21301ac21301ac21301",
+          "message": "📝 [contract] Fill party-A contacts and tighten key clauses",
+          "url": "https://github.com/yuler/side-hanlin/commit/21301ac21301ac21301ac21301ac21301ac21301",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 49,
+          "deletions": 27
+        },
+        {
+          "sha": "f069121f069121f069121f069121f069121f0691",
+          "message": "✨ [nav] Rename rankings menu item to 热剧排行榜",
+          "url": "https://github.com/yuler/side-hanlin/commit/f069121f069121f069121f069121f069121f0691",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 54,
+          "deletions": 24
+        },
+        {
+          "sha": "4cd22314cd22314cd22314cd22314cd22314cd22",
+          "message": "✨ [auth] Further tighten login poster-to-form spacing",
+          "url": "https://github.com/yuler/side-hanlin/commit/4cd22314cd22314cd22314cd22314cd22314cd22",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 102,
+          "deletions": 19
+        },
+        {
+          "sha": "879a2da879a2da879a2da879a2da879a2da879a2",
+          "message": "✨ [auth] Tighten login poster gap and add shimmer loading",
+          "url": "https://github.com/yuler/side-hanlin/commit/879a2da879a2da879a2da879a2da879a2da879a2",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 79,
+          "deletions": 13
+        },
+        {
+          "sha": "cfe1029cfe1029cfe1029cfe1029cfe1029cfe10",
+          "message": "🐛 [invoice] Use isAuthenticated from useAuth in invoice pages",
+          "url": "https://github.com/yuler/side-hanlin/commit/cfe1029cfe1029cfe1029cfe1029cfe1029cfe10",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 118,
+          "deletions": 31
+        },
+        {
+          "sha": "96c400a96c400a96c400a96c400a96c400a96c40",
+          "message": "✨ [web] Polish login modal layout and share studio project grid cards",
+          "url": "https://github.com/yuler/side-hanlin/commit/96c400a96c400a96c400a96c400a96c400a96c40",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 31,
+          "deletions": 29
+        }
+      ]
+    },
+    {
+      "repo": "yuler/brain",
+      "url": "https://github.com/yuler/brain",
+      "is_private": true,
+      "pull_requests": [
+        {
+          "number": 3,
+          "title": "📝 [explore] Add Apple Shortcuts research for iPhone, Watch, and Mac",
+          "state": "OPEN",
+          "url": "https://github.com/yuler/brain/pull/3",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 291,
+          "deletions": 0,
+          "changed_files": 1,
+          "commit_count": 1
+        }
+      ],
+      "direct_commits": [
+        {
+          "sha": "af276edaf276edaf276edaf276edaf276edaf276",
+          "message": "📝 [explore] 收束 Rex 落地总结并跟踪 Linux Client",
+          "url": "https://github.com/yuler/brain/commit/af276edaf276edaf276edaf276edaf276edaf276",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 42,
+          "deletions": 15
+        },
+        {
+          "sha": "2d929aa2d929aa2d929aa2d929aa2d929aa2d929",
+          "message": "📝 [omarchy] 记录通知插件改用 clone 并将历史回放调至 100 条",
+          "url": "https://github.com/yuler/brain/commit/2d929aa2d929aa2d929aa2d929aa2d929aa2d929",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 15,
+          "deletions": 22
+        },
+        {
+          "sha": "bbb3b0cbbb3b0cbbb3b0cbbb3b0cbbb3b0cbbb3b",
+          "message": "📝 补充 Rex 与 Herdr 核心竞争优势对照及术语澄清",
+          "url": "https://github.com/yuler/brain/commit/bbb3b0cbbb3b0cbbb3b0cbbb3b0cbbb3b0cbbb3b",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 49,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "repo": "yuler/dotfiles",
+      "url": "https://github.com/yuler/dotfiles",
+      "is_private": false,
+      "direct_commits": [
+        {
+          "sha": "f1a7a77f1a7a77f1a7a77f1a7a77f1a7a77f1a7a",
+          "message": "✨ [omarchy] Bind Airvoice trigger to Ctrl+Shift+A",
+          "url": "https://github.com/yuler/dotfiles/commit/f1a7a77f1a7a77f1a7a77f1a7a77f1a7a77f1a7a",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 4,
+          "deletions": 4
+        },
+        {
+          "sha": "83f8ed183f8ed183f8ed183f8ed183f8ed183f8e",
+          "message": "🐛 [bin] Send herdr toasts as transient notifications",
+          "url": "https://github.com/yuler/dotfiles/commit/83f8ed183f8ed183f8ed183f8ed183f8ed183f8e",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 18,
+          "deletions": 6
+        },
+        {
+          "sha": "1fc01931fc01931fc01931fc01931fc01931fc01",
+          "message": "🔧 [grok] Use default model selector",
+          "url": "https://github.com/yuler/dotfiles/commit/1fc01931fc01931fc01931fc01931fc01931fc01",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "sha": "e1a1259e1a1259e1a1259e1a1259e1a1259e1a12",
+          "message": "🐛 [agents] Avoid optional git locks in agy statusline",
+          "url": "https://github.com/yuler/dotfiles/commit/e1a1259e1a1259e1a1259e1a1259e1a1259e1a12",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 9,
+          "deletions": 3
+        },
+        {
+          "sha": "ed7325ced7325ced7325ced7325ced7325ced732",
+          "message": "🐛 [shell] Fix kiro-cli wrapper so shell init still works",
+          "url": "https://github.com/yuler/dotfiles/commit/ed7325ced7325ced7325ced7325ced7325ced732",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 121,
+          "deletions": 19
+        },
+        {
+          "sha": "91628f491628f491628f491628f491628f491628",
+          "message": "🔧 Ignore Python __pycache__ and bytecode",
+          "url": "https://github.com/yuler/dotfiles/commit/91628f491628f491628f491628f491628f491628",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 65,
+          "deletions": 5
+        }
+      ]
+    },
+    {
+      "repo": "yuler/airways",
+      "url": "https://github.com/yuler/airways",
+      "is_private": true,
+      "pull_requests": [
+        {
+          "number": 1,
+          "title": "✨ [personal] Add multi-device personal configs, local mihomo sync, and Worker routes",
+          "state": "MERGED",
+          "url": "https://github.com/yuler/airways/pull/1",
+          "created_at": "2026-12-07T12:00:00+08:00",
+          "updated_at": "2026-12-07T12:00:00+08:00",
+          "additions": 1689,
+          "deletions": 42,
+          "changed_files": 1,
+          "commit_count": 1,
+          "merged_at": "2026-12-07T12:00:00+08:00"
+        }
+      ]
+    },
+    {
+      "repo": "yuler/share",
+      "url": "https://github.com/yuler/share",
+      "is_private": false,
+      "direct_commits": [
+        {
+          "sha": "f9e9d81f9e9d81f9e9d81f9e9d81f9e9d81f9e9d",
+          "message": "📝 share: Superlogical Rex 调研（对照 Herdr）",
+          "url": "https://github.com/yuler/share/commit/f9e9d81f9e9d81f9e9d81f9e9d81f9e9d81f9e9d",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 14,
+          "deletions": 9
+        },
+        {
+          "sha": "da8c6cbda8c6cbda8c6cbda8c6cbda8c6cbda8c6",
+          "message": "📝 share: update Dustlight adaptive layouts board",
+          "url": "https://github.com/yuler/share/commit/da8c6cbda8c6cbda8c6cbda8c6cbda8c6cbda8c6",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 32,
+          "deletions": 30
+        },
+        {
+          "sha": "5c908545c908545c908545c908545c908545c908",
+          "message": "📝 share: Dustlight adaptive layouts board",
+          "url": "https://github.com/yuler/share/commit/5c908545c908545c908545c908545c908545c908",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 33,
+          "deletions": 32
+        }
+      ]
+    },
+    {
+      "repo": "yuler/dustlight-screenshots",
+      "url": "https://github.com/yuler/dustlight-screenshots",
+      "is_private": false,
+      "direct_commits": [
+        {
+          "sha": "715a7ce715a7ce715a7ce715a7ce715a7ce715a7",
+          "message": "📝 [screenshots] Initialize repo and migrate PR #98 screenshots",
+          "url": "https://github.com/yuler/dustlight-screenshots/commit/715a7ce715a7ce715a7ce715a7ce715a7ce715a7",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 91,
+          "deletions": 1
+        }
+      ]
+    },
+    {
+      "repo": "yuler/id5.cn",
+      "url": "https://github.com/yuler/id5.cn",
+      "is_private": true,
+      "direct_commits": [
+        {
+          "sha": "3009770300977030097703009770300977030097",
+          "message": "📝 更新 12.04 周报、归档 11 月记录并修复邮箱浏览器 HTTPS 拦截",
+          "url": "https://github.com/yuler/id5.cn/commit/3009770300977030097703009770300977030097",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 61,
+          "deletions": 22
+        }
+      ]
+    },
+    {
+      "repo": "yuler/keygate",
+      "url": "https://github.com/yuler/keygate",
+      "is_private": false,
+      "direct_commits": [
+        {
+          "sha": "ce6a138ce6a138ce6a138ce6a138ce6a138ce6a1",
+          "message": "🎉 [init] Initialize keygate project",
+          "url": "https://github.com/yuler/keygate/commit/ce6a138ce6a138ce6a138ce6a138ce6a138ce6a1",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 29,
+          "deletions": 24
+        }
+      ]
+    },
+    {
+      "repo": "yuler/scripts",
+      "url": "https://github.com/yuler/scripts",
+      "is_private": true,
+      "direct_commits": [
+        {
+          "sha": "53afc4d53afc4d53afc4d53afc4d53afc4d53afc",
+          "message": "📝 [studypad] Document permanent HK custom rules for EdgeOne",
+          "url": "https://github.com/yuler/scripts/commit/53afc4d53afc4d53afc4d53afc4d53afc4d53afc",
+          "committed_at": "2026-12-07T12:00:00+08:00",
+          "additions": 82,
+          "deletions": 4
+        }
+      ]
+    }
+  ]
+}

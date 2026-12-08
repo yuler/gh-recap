@@ -1,0 +1,59 @@
+# gh-recap Design Spec
+
+## 1. Problem & Goal
+
+In an AI-first coding workflow (AI writes code → PR → Agent review → human tests → merge & release), daily commit volume easily reaches 50–100 commits across multiple repositories. By evening (or the next morning), it's hard to recall what was actually built, merged, or released.
+
+**Goal:** Build a fast `gh` CLI extension (`gh recap`) in Go that gathers, deduplicates, and structures a user's GitHub activities into clean Markdown, JSON, or shareable SVG/PNG posters, paired with an in-repo Agent Skill for AI-powered daily summaries.
+
+## 2. Core Decisions
+
+| Dimension       | Decision                                                                                                                                                                                                            |
+|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Product Form    | GitHub CLI extension (`gh-recap`, invoked via `gh recap`), reuses `gh` auth & API                                                                                                                                   |
+| Tech Stack      | Go + `cli/go-gh/v2` + `gh-extension-precompile` (single binary, zero runtime deps for MD/JSON/SVG; optional local PNG rasterizer for `--poster`)                                                                    |
+| Responsibility  | CLI **only** collects, deduplicates, groups, and formats data (no LLM dependency); AI summary lives in Skill                                                                                                        |
+| Activity Scope  | All accessible repos (personal + org, public + private) by default; `--public` reads public repositories only: PRs (authored/merged/reviewed), direct commits, Issues, Releases                                     |
+| Time Window     | Stateless window flags: default `today` (local timezone 00:00 → now); supports `--yesterday`, `--date`, `--since`/`--until`, `--days N`                                                                             |
+| Attribution     | Default `@me` (auto-exclude pure bots like `dependabot`, `github-actions`); supports `--user`, `--org`, `--repo`                                                                                                    |
+| Aggregation     | Grouped by `Repo → PRs (title, state, +add/-del) + Direct commits + Issues/Releases`; `--full` adds truncated PR bodies & nested PR commits; `--include-files` adds changed file paths                              |
+| Output Format   | Clean Markdown to stdout by default (pretty-rendered on TTY via glamour); `--json` for machine-readable schema; `--poster` for SVG/PNG posters                                                                      |
+| Posters         | Three styles (`--poster-style`, repeatable: code, receipt, terminal) × two themes (`--poster-theme`, repeatable: light, dark); one fetch writes every combination; optional config via `--config` / `--config-init` |
+| Companion Skill | Maintained in this repo (`skills/gh-recap/SKILL.md`); summarizes in chat by default without forcing file writes                                                                                                     |
+
+## 3. Similar Tools Surveyed
+
+| Tool                      | Positioning                                          | Difference from `gh-recap`                                                         |
+| ------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `ikura-hamu/gh-recap`     | Interactive TUI "Spotify Wrapped" year-in-review     | Visual/annual TUI slides; not a fast daily structured data collector for Agents    |
+| `sgoedecke/gh-standup`    | `gh` extension with built-in GitHub Models / Copilot | Couples LLM inside CLI for standup prose; lacks Agent-first decoupled JSON/MD      |
+| `standup` / `standup-cli` | Standalone local git commit summarizers              | Local repos only; misses GitHub PRs, reviews, issues, releases, and cross-org data |
+
+## 4. Data Collection Strategy (Anti-Noise & Completeness)
+
+GitHub's `/users/{user}/events` REST endpoint is capped at 300 events and drops commits in large pushes (>20 commits). Instead, `gh-recap` combines:
+
+1. **GraphQL `contributionsCollection(from, to)` + merged PR search** — discovers active repositories, PRs authored/merged, PRs reviewed, Issues created, and commit counts per repo across personal + org + private repos.
+2. **REST / GraphQL enrichment (concurrent per repo)** — fetches PR metadata (`+additions/-deletions`, state, mergedAt, optional truncated body/commit SHAs via `--full`, optional changed files via `--include-files`), non-PR direct commits (deduplicated against PR commit SHAs), and Releases published in the window.
+3. **Deduplication & Noise Reduction** — commits belonging to a PR are deduplicated against direct commits (and nested under that PR with `--full`); merge commits and bot-authored noise are filtered cleanly.
+
+## 5. Repo Layout
+
+```text
+gh-recap/
+├── main.go               # CLI flags & entry point
+├── go.mod
+├── internal/
+│   ├── format/           # Markdown, TTY pretty, & JSON renderers
+│   ├── github/           # GraphQL & REST collectors, pagination, dedup & filtering
+│   ├── model/            # Normalized activity structs
+│   ├── poster/           # Pure-Go SVG poster styles (code, receipt, terminal) & PNG export
+│   ├── ui/               # Interactive TTY spinner
+│   └── window/           # Time-window resolution
+├── skills/
+│   └── gh-recap/
+│       └── SKILL.md      # Companion AI Agent Skill
+├── .github/workflows/    # CI & gh-extension-precompile release workflow
+├── DESIGN.md
+└── README.md
+```

@@ -1,0 +1,21 @@
+# Mac
+.DS_Store
+
+# Logs
+*.log
+*.logs
+
+# Envs
+.env
+.env.*.local
+
+# Agent worktrees
+.worktree/
+
+# tmp
+tmp/
+
+# bin & posters
+gh-recap
+gh-recap-*
+

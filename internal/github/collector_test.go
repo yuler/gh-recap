@@ -1,0 +1,93 @@
+package github
+
+import (
+	"testing"
+
+	"github.com/yuler/gh-recap/internal/model"
+)
+
+func TestAllowRepo(t *testing.T) {
+	if !allowRepo(true, false) || !allowRepo(false, false) {
+		t.Fatal("default read should keep public and private repositories")
+	}
+	if !allowRepo(false, true) {
+		t.Fatal("public repository should stay when --public is set")
+	}
+	if allowRepo(true, true) {
+		t.Fatal("private repository should be dropped when --public is set")
+	}
+}
+
+func TestMatchesFilter(t *testing.T) {
+	if !matchesFilter("yuler/gh-recap", "", "") {
+		t.Fatal("empty filters should match")
+	}
+	if !matchesFilter("yuler/gh-recap", "yuler", "") {
+		t.Fatal("org filter should match")
+	}
+	if matchesFilter("yuler/gh-recap", "other", "") {
+		t.Fatal("different org should not match")
+	}
+	if !matchesFilter("yuler/gh-recap", "", "gh-recap") {
+		t.Fatal("short repo filter should match")
+	}
+	if !matchesFilter("yuler/gh-recap", "", "yuler/gh-recap") {
+		t.Fatal("full repo filter should match")
+	}
+	if matchesFilter("yuler/gh-recap", "", "yuler/other") {
+		t.Fatal("different repo should not match")
+	}
+}
+
+func TestIsBotLogin(t *testing.T) {
+	if !isBotLogin("dependabot[bot]") || !isBotLogin("github-actions") {
+		t.Fatal("expected bot logins to be detected")
+	}
+	if isBotLogin("yuler") {
+		t.Fatal("human login should not be treated as bot")
+	}
+}
+
+func TestIsBotAuthor(t *testing.T) {
+	if isBotAuthor(nil) {
+		t.Fatal("nil author should not be treated as bot")
+	}
+	if !isBotAuthor(&restAuthor{Login: "release-please", Type: "Bot"}) {
+		t.Fatal("author with Type=Bot should be detected")
+	}
+	if !isBotAuthor(&restAuthor{Login: "github-actions[bot]", Type: "User"}) {
+		t.Fatal("author with bot login should be detected")
+	}
+	if isBotAuthor(&restAuthor{Login: "yuler", Type: "User"}) {
+		t.Fatal("human author should not be treated as bot")
+	}
+}
+
+func TestCleanBody(t *testing.T) {
+	raw := "<!-- template comment -->\n## Summary\n\nFixes   auth   bug\n"
+	got := cleanBody(raw, 50)
+	want := "## Summary Fixes auth bug"
+	if got != want {
+		t.Fatalf("cleanBody = %q, want %q", got, want)
+	}
+
+	truncated := cleanBody("abcdefghij", 5)
+	if truncated != "abcde…" {
+		t.Fatalf("truncated = %q, want %q", truncated, "abcde…")
+	}
+}
+
+func TestIsNoiseMergeCommit(t *testing.T) {
+	prs := map[int]model.PullRequest{
+		42: {Number: 42, Title: "Add recap"},
+	}
+	if !isNoiseMergeCommit("Merge pull request #42 from yuler/feat", 2, prs) {
+		t.Fatal("merge PR commit should be filtered")
+	}
+	if !isNoiseMergeCommit("✨ [core] Add recap (#42)", 1, prs) {
+		t.Fatal("squash commit matching captured PR #42 should be filtered")
+	}
+	if isNoiseMergeCommit("✨ [core] Direct hotfix", 1, prs) {
+		t.Fatal("normal direct commit should not be filtered")
+	}
+}

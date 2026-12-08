@@ -1,0 +1,19 @@
+{
+  "user": "yuler",
+  "from": "2026-12-06T00:00:00+08:00",
+  "to": "2026-12-06T23:59:59.999999999+08:00",
+  "timezone": "Asia/Shanghai",
+  "summary": {
+    "active_repos": 0,
+    "prs_authored": 0,
+    "prs_merged": 0,
+    "prs_reviewed": 0,
+    "pr_commits": 0,
+    "direct_commits": 0,
+    "issues": 0,
+    "releases": 0,
+    "additions": 0,
+    "deletions": 0
+  },
+  "repos": []
+}

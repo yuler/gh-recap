@@ -1,0 +1,129 @@
+# gh-recap
+
+[English](README.md) | **中文**
+
+`gh` CLI 扩展。它收集、去重并整理你在个人仓库和组织仓库里的每日 GitHub 活动（默认包含公开和私有仓库），输出干净的 Markdown、JSON，或可分享的 SVG/PNG 海报。面向高节奏的 AI 辅助开发。
+
+## 为什么做
+
+AI agent 写代码、开 PR、评审、发布，一天 50–100 个 commit 之后，很难记清真正发生了什么。`gh-recap` 只做**快速、确定的数据收集和聚合**（把嘈杂的 commit 归到对应的 PR 和仓库下面），方便你直接扫一眼、交给 AI Agent（配套 Skill）总结，或导出一张海报分享。
+
+## 安装
+
+```bash
+gh extension install yuler/gh-recap
+```
+
+`gh recap` 会在拉取数据或渲染之前检查依赖：
+
+- 已登录的 [GitHub CLI](https://cli.github.com)（`gh auth login`）
+- 海报格式为 PNG 时，`PATH` 里需要 `resvg`、`rsvg-convert`、`inkscape`、`magick` 之一
+
+Markdown、JSON 和 SVG 海报不需要渲染器。`--config-init` 不需要 `gh`。
+
+## AI Agent Skill
+
+仓库里带了一份 [Agent Skill](./skills/gh-recap/SKILL.md)，Claude Code、Cursor、Codex、OpenCode、Antigravity 等可以按需收集并总结 GitHub 活动。
+
+```bash
+npx skills add yuler/gh-recap
+```
+
+安装后可以直接说：
+
+- *"Recap what I shipped on GitHub today"*
+- *"帮我总结一下昨天在 GitHub 上做了什么"*
+- *"Summarize my GitHub PRs from the last 7 days and generate a dark terminal-style poster"*
+
+## 用法
+
+```bash
+# 今天的活动（本地时区 00:00 → 现在），Markdown 打到 stdout
+gh recap
+
+# 昨天的活动（第二天早上回顾）
+gh recap --yesterday
+
+# 指定日期或时间窗
+gh recap --date 2026-12-08
+gh recap --days 7
+gh recap --since 2026-12-01 --until 2026-12-07
+
+# 过滤和格式
+gh recap --json
+gh recap --include-files
+gh recap --public
+gh recap --org my-org --repo owner/name --user octocat
+```
+
+`--public` 只读公开仓库。默认读取公开和私有仓库。
+
+## 配置
+
+配置文件位置依次是 `$GH_RECAP_CONFIG`、`$XDG_CONFIG_HOME/gh-recap/config.yaml`、`~/.config/gh-recap/config.yaml`。命令行参数覆盖文件里的值。
+
+```bash
+gh recap --config-init
+gh recap --config ~/dotfiles/gh-recap.yaml --config-init
+gh recap --config-init --overwrite
+```
+
+`--config-init` 会写出一份带英文注释的 YAML，内容是当前默认值（style `code,receipt,terminal`，theme `light,dark`，`--outdir`，`--public` 等）。文件已存在时不会覆盖，除非加上 `--overwrite`。
+
+## 海报模式（`--poster`）
+
+从 GitHub 活动，或从已保存的 `gh recap --json` 输出，生成可分享的 SVG 或 Retina PNG。
+
+```bash
+# 今天的活动，默认 receipt 风格、light 主题
+gh recap --poster
+
+# 指定风格和主题；格式从 --outdir 的扩展名推断
+gh recap --yesterday --poster --poster-style terminal --poster-theme dark --outdir recap.png
+gh recap --days 7 --poster --poster-style code --outdir weekly.svg
+
+# 目录里会放带日期的文件名：tmp/gh-recap-<date>.png
+gh recap --poster --yesterday --outdir tmp
+
+# 一次拉取，写出每种 style 和 theme。目录里每种组合一个文件。
+# 默认的 receipt 和 light 也会写进文件名，方便区分：
+# tmp/gh-recap-<date>-receipt-light.png、...-code-dark.png，以此类推。
+# 只出一张、没有额外 style 或 theme 时，文件名仍是 gh-recap-<date>.png。
+gh recap --poster --yesterday --poster-style receipt,code,terminal --poster-theme light,dark --outdir tmp
+
+# 活动很多时，每个仓库最多 4 条、最多 6 个仓库，其余收成 "+N more"
+gh recap --yesterday --poster --poster-short
+
+# 自定义标题
+gh recap --poster --poster-title "Weekly Ship Log"
+
+# 从保存的 JSON 或管道渲染
+gh recap --json > recap.json && gh recap --poster-input recap.json --outdir recap.png
+gh recap --json | gh recap --poster-input - --outdir recap.png
+```
+
+| Flag              | Values                             | Default                |
+| ----------------- | ---------------------------------- | ---------------------- |
+| `--poster-style`  | `code`, `receipt`, `terminal`（可重复） | `receipt`              |
+| `--poster-theme`  | `light`, `dark`（可重复）               | `light`                |
+| `--outdir`        | `*.svg`、`*.png`、目录，或 `-`           | `gh-recap-<date>.png`  |
+| `--poster-format` | `svg`, `png`                       | 从 `--outdir` 推断，否则 png |
+| `--poster-input`  | gh-recap JSON 文件，或 `-`             | 现场收集活动                 |
+| `--poster-title`  | 任意文本                               | 该风格自己的标题               |
+| `--poster-short`  | 开关                                 | 关闭（全部列出）               |
+
+风格：
+
+- `receipt`：720px 热敏小票，锯齿边缘、diff 合计和条形码。
+- `code`：1200px 编辑器窗口里的 TypeScript 片段。
+- `terminal`：1200px 终端窗口，把 `gh recap` 输出画成树。
+
+任意 `--poster-*` 参数都会带上 `--poster`。海报使用系统等宽字体（`JetBrains Mono`、`SF Mono`、`Menlo`、`Consolas`）和系统 emoji 字体。
+
+> **PNG 导出：** SVG 由纯 Go 生成，没有运行时依赖。导出 `.png` 会使用 `PATH` 里第一个可用的渲染器（`resvg`、`rsvg-convert`、`inkscape` 或 `magick`）。这些渲染器会把彩色 emoji 画成空白或黑色，所以安装了 Noto Color Emoji 时，会先把彩色位图嵌进 SVG 再栅格化。
+
+## 设计
+
+完整架构见 [DESIGN.md](./DESIGN.md)。
+
+[English](README.md)

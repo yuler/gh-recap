@@ -1,0 +1,21 @@
+[tools]
+go = "1.27.4"
+
+[tasks.dev]
+description = "Run gh-recap locally (pass flags after the task name)"
+run = "go run ."
+
+[tasks.build]
+description = "Build the gh-recap binary"
+run = "go build -o gh-recap ."
+
+[tasks.clean]
+description = "Remove the built gh-recap binary and generated posters"
+run = "rm -f gh-recap gh-recap-* tmp/*"
+
+[tasks.test]
+description = "Run go vet and unit tests"
+run = [
+  "go vet ./...",
+  "go test ./...",
+]
