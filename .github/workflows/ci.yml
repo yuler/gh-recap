@@ -20,5 +20,8 @@ jobs:
       - name: Test
         run: mise run test
 
+      - name: Release plan tests
+        run: node --test .github/scripts/resolve-release.test.mjs
+
       - name: Build
         run: mise run build
