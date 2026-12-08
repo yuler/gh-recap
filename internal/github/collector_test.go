@@ -2,6 +2,7 @@ package github
 
 import (
 	"testing"
+	"time"
 
 	"github.com/yuler/gh-recap/internal/model"
 )
@@ -89,5 +90,52 @@ func TestIsNoiseMergeCommit(t *testing.T) {
 	}
 	if isNoiseMergeCommit("✨ [core] Direct hotfix", 1, prs) {
 		t.Fatal("normal direct commit should not be filtered")
+	}
+}
+
+func TestPRInWindow(t *testing.T) {
+	loc := time.UTC
+	from := time.Date(2026, 12, 8, 0, 0, 0, 0, loc)
+	to := from.Add(12 * time.Hour)
+	at := func(hour int) time.Time { return from.Add(time.Duration(hour) * time.Hour) }
+	ptr := func(ts time.Time) *time.Time { return &ts }
+
+	cases := []struct {
+		name string
+		pr   model.PullRequest
+		want bool
+	}{
+		{
+			name: "merged inside window even when opened earlier",
+			pr:   model.PullRequest{State: "MERGED", CreatedAt: at(-20), MergedAt: ptr(at(3))},
+			want: true,
+		},
+		{
+			name: "merged before window is dropped", // regression: PR #87 leaked into today's recap
+			pr:   model.PullRequest{State: "MERGED", CreatedAt: at(-20), MergedAt: ptr(at(-2))},
+			want: false,
+		},
+		{
+			name: "open PR updated inside window stays",
+			pr:   model.PullRequest{State: "OPEN", CreatedAt: at(-20), UpdatedAt: at(5)},
+			want: true,
+		},
+		{
+			name: "open PR untouched before window is dropped",
+			pr:   model.PullRequest{State: "OPEN", CreatedAt: at(-20), UpdatedAt: at(-1)},
+			want: false,
+		},
+		{
+			name: "open PR created inside window stays",
+			pr:   model.PullRequest{State: "OPEN", CreatedAt: at(2), UpdatedAt: at(2)},
+			want: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := prInWindow(tc.pr, from, to); got != tc.want {
+				t.Fatalf("prInWindow() = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
