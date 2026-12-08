@@ -48,7 +48,7 @@ npx skills add yuler/gh-recap
 ## 用法
 
 ```bash
-# 今天的活动（本地时区 00:00 → 现在），Markdown 打到 stdout
+# 今天的活动（系统时区 00:00 → 现在），Markdown 打到 stdout
 gh recap
 
 # 昨天的活动（第二天早上回顾）
@@ -78,7 +78,7 @@ gh recap --config ~/dotfiles/gh-recap.yaml --config-init
 gh recap --config-init --overwrite
 ```
 
-`--config-init` 会写出一份带英文注释的 YAML，内容是当前默认值（style `code,receipt,terminal`，theme `light,dark`，`--outdir`，`--public` 等）。文件已存在时不会覆盖，除非加上 `--overwrite`。
+`--config-init` 会写出一份带英文注释的 YAML，内容是当前默认值（style `code,receipt,terminal`，theme `light,dark`，`--outdir`，`--public` 等）。`timezone` 会写成当前系统的 IANA 时区；手写配置里留空则用系统时区。文件已存在时不会覆盖，除非加上 `--overwrite`。
 
 ## 海报模式（`--poster`）
 

@@ -2,9 +2,22 @@ package github
 
 import (
 	"testing"
+	"time"
 
 	"github.com/yuler/gh-recap/internal/model"
 )
+
+func TestContributionTimestampKeepsLocalDate(t *testing.T) {
+	loc := time.FixedZone("CST", 8*3600)
+	midnight := time.Date(2026, 12, 8, 0, 0, 0, 0, loc)
+	got := contributionTimestamp(midnight)
+	if got != "2026-12-08T00:00:00+08:00" {
+		t.Fatalf("got %s", got)
+	}
+	if utc := midnight.UTC().Format(time.RFC3339); utc == got {
+		t.Fatal("UTC formatting would shift the calendar date")
+	}
+}
 
 func TestAllowRepo(t *testing.T) {
 	if !allowRepo(true, false) || !allowRepo(false, false) {

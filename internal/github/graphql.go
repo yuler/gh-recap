@@ -159,11 +159,19 @@ query($login: String!, $from: DateTime!, $to: DateTime!, $includeFiles: Boolean!
 }
 `
 
+// contributionTimestamp keeps the offset of t. contributionsCollection reads the
+// calendar date off the timestamp string and drops the clock. Formatting in UTC
+// turns local midnight into the previous UTC date for zones ahead of UTC, so the
+// window starts a day early (yesterday evening shows up in today's recap).
+func contributionTimestamp(t time.Time) string {
+	return t.Format(time.RFC3339)
+}
+
 func (c *Collector) fetchContributions(login string, from, to time.Time, includeFiles, full bool) (*gqlContributionsCollection, error) {
 	vars := map[string]interface{}{
 		"login":        login,
-		"from":         from.UTC().Format(time.RFC3339),
-		"to":           to.UTC().Format(time.RFC3339),
+		"from":         contributionTimestamp(from),
+		"to":           contributionTimestamp(to),
 		"includeFiles": includeFiles,
 		"full":         full,
 	}

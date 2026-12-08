@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -43,6 +44,7 @@ func TestInitWritesCurrentDefaults(t *testing.T) {
 		"outdir: \"\"",
 		"format: png",
 		"short: false",
+		"timezone: " + strconv.Quote(SystemTimezone()),
 		"# Only public repositories",
 		"# Comma-separated styles: code, receipt, terminal.",
 	} {
@@ -69,6 +71,26 @@ func TestInitWritesCurrentDefaults(t *testing.T) {
 	}
 	if cfg.Public || cfg.User != "@me" || cfg.Poster.Style != "receipt" || cfg.Poster.Theme != "light" || cfg.Poster.Format != "png" {
 		t.Fatalf("loaded defaults: %+v", cfg)
+	}
+	if cfg.Timezone != SystemTimezone() {
+		t.Fatalf("timezone = %q, want system %q", cfg.Timezone, SystemTimezone())
+	}
+}
+
+func TestLoadLocation(t *testing.T) {
+	loc, name, err := LoadLocation("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != SystemTimezone() || loc.String() != name {
+		t.Fatalf("empty timezone = %s (%s), want %s", name, loc, SystemTimezone())
+	}
+	if _, _, err := LoadLocation("Not/AZone"); err == nil {
+		t.Fatal("unknown timezone should fail")
+	}
+	loc, name, err = LoadLocation("UTC")
+	if err != nil || name != "UTC" || loc.String() != "UTC" {
+		t.Fatalf("UTC = %s %v", name, err)
 	}
 }
 

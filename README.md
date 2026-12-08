@@ -48,7 +48,7 @@ Once installed, ask your agent in natural language:
 ## Usage
 
 ```bash
-# Today's activities (local timezone 00:00 → now), Markdown to stdout
+# Today's activities (system timezone 00:00 → now), Markdown to stdout
 gh recap
 
 # Yesterday's activities (for next-morning catch-up)
@@ -78,7 +78,7 @@ gh recap --config ~/dotfiles/gh-recap.yaml --config-init
 gh recap --config-init --overwrite
 ```
 
-`--config-init` writes a commented YAML file with the current defaults (styles `code,receipt,terminal`, themes `light,dark`, `--outdir`, `--public`, and the rest). It refuses to replace an existing file unless you pass `--overwrite`.
+`--config-init` writes a commented YAML file with the current defaults (styles `code,receipt,terminal`, themes `light,dark`, `--outdir`, `--public`, and the rest). It writes the system IANA timezone into `timezone` (empty in a hand-written file means the system zone). It refuses to replace an existing file unless you pass `--overwrite`.
 
 ## Poster Mode (`--poster`)
 
