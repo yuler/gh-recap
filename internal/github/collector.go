@@ -140,12 +140,21 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 
 	for _, item := range contrib.PullRequestContributionsByRepository {
 		for _, node := range item.Contributions.Nodes {
+			// contributionsCollection is day-aggregated and ignores the exact
+			// from/to, so re-check each PR against the real window.
+			if !prInWindow(convertPR(node.PullRequest, full), opts.From, opts.To) {
+				continue
+			}
 			addPR(item.Repository.NameWithOwner, item.Repository.URL, item.Repository.IsPrivate, node.PullRequest)
 		}
 	}
 
 	// 3. Merged PRs in window (catches PRs opened earlier and merged today)
 	for _, pr := range mergedPRs {
+		mpr := convertPR(pr.gqlPullRequest, full)
+		if !prInWindow(mpr, opts.From, opts.To) {
+			continue
+		}
 		addPR(pr.Repository.NameWithOwner, pr.Repository.URL, pr.Repository.IsPrivate, pr.gqlPullRequest)
 	}
 
@@ -157,6 +166,9 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 		}
 		seenReview := make(map[string]struct{})
 		for _, node := range item.Contributions.Nodes {
+			if !inWindow(node.PullRequestReview.SubmittedAt, opts.From, opts.To) {
+				continue
+			}
 			prAuthor := ""
 			if node.PullRequest.Author != nil {
 				prAuthor = node.PullRequest.Author.Login
@@ -184,6 +196,9 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 			continue
 		}
 		for _, node := range item.Contributions.Nodes {
+			if !inWindow(node.Issue.CreatedAt, opts.From, opts.To) {
+				continue
+			}
 			rs.activity.Issues = append(rs.activity.Issues, model.Issue{
 				Number:    node.Issue.Number,
 				Title:     node.Issue.Title,

@@ -34,6 +34,7 @@ In an AI-first coding workflow (AI writes code → PR → Agent review → human
 GitHub's `/users/{user}/events` REST endpoint is capped at 300 events and drops commits in large pushes (>20 commits). Instead, `gh-recap` combines:
 
 1. **GraphQL `contributionsCollection(from, to)` + merged PR search** — discovers active repositories, PRs authored/merged, PRs reviewed, Issues created, and commit counts per repo across personal + org + private repos.
+   - **Window caveat:** `contributionsCollection` is pre-aggregated by UTC day and does not honor an arbitrary `from`/`to` precisely — a window starting at local midnight returns PRs/reviews/issues whose event happened on a neighboring day. The collector re-filters every returned node client-side against its own timestamp (`mergedAt` for merged PRs, `createdAt`/`updatedAt` for open PRs, `submittedAt` for reviews, `createdAt` for issues); the merged-PR `search` query already filters correctly server-side.
 2. **REST / GraphQL enrichment (concurrent per repo)** — fetches PR metadata (`+additions/-deletions`, state, mergedAt, optional truncated body/commit SHAs via `--full`, optional changed files via `--include-files`), non-PR direct commits (deduplicated against PR commit SHAs), and Releases published in the window.
 3. **Deduplication & Noise Reduction** — commits belonging to a PR are deduplicated against direct commits (and nested under that PR with `--full`); merge commits and bot-authored noise are filtered cleanly.
 
