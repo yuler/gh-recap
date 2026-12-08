@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -21,7 +23,9 @@ type File struct {
 	Repo         string `yaml:"repo"`
 	Full         bool   `yaml:"full"`
 	IncludeFiles bool   `yaml:"include_files"`
-	Poster       Poster `yaml:"poster"`
+	// Timezone is an IANA name. Empty means the system timezone.
+	Timezone string `yaml:"timezone"`
+	Poster   Poster `yaml:"poster"`
 }
 
 // Poster holds poster defaults. Style and theme are comma-separated, like the flags.
@@ -59,6 +63,10 @@ full: false
 
 # Include changed file paths on pull requests. true implies full.
 include_files: false
+
+# IANA timezone for the activity window (today, yesterday, --date, --days).
+# Empty uses the system timezone. config-init writes the detected system zone.
+timezone: ""
 
 poster:
   # Comma-separated styles: code, receipt, terminal.
@@ -146,10 +154,72 @@ func Init(explicitPath string, overwrite bool) (string, bool, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", false, fmt.Errorf("create config dir: %w", err)
 	}
-	if err := os.WriteFile(path, []byte(DefaultYAML), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(renderedDefaultYAML()), 0o600); err != nil {
 		return "", false, fmt.Errorf("write config %s: %w", path, err)
 	}
 	return path, replaced, nil
+}
+
+// renderedDefaultYAML fills timezone with the system zone so a fresh config
+// records the clock the window will use.
+func renderedDefaultYAML() string {
+	return strings.Replace(DefaultYAML, `timezone: ""`, "timezone: "+strconv.Quote(SystemTimezone()), 1)
+}
+
+// LoadLocation resolves name to a time zone. An empty name or "local" uses the system zone.
+func LoadLocation(name string) (*time.Location, string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || strings.EqualFold(name, "local") {
+		name = SystemTimezone()
+	}
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, "", fmt.Errorf("invalid timezone %q: %w", name, err)
+	}
+	return loc, loc.String(), nil
+}
+
+// SystemTimezone is the IANA name of the machine clock. Go's time.Local reports
+// "Local", which is not a name GitHub or the config file can store.
+func SystemTimezone() string {
+	if tz := strings.TrimSpace(os.Getenv("TZ")); tz != "" && !strings.EqualFold(tz, "local") {
+		if _, err := time.LoadLocation(tz); err == nil {
+			return tz
+		}
+	}
+	for _, p := range localtimePaths() {
+		if name := zoneFromPath(p); name != "" {
+			return name
+		}
+	}
+	if name := time.Local.String(); name != "" && name != "Local" {
+		return name
+	}
+	return "UTC"
+}
+
+func localtimePaths() []string {
+	var out []string
+	if target, err := os.Readlink("/etc/localtime"); err == nil {
+		out = append(out, target)
+	}
+	if resolved, err := filepath.EvalSymlinks("/etc/localtime"); err == nil {
+		out = append(out, resolved)
+	}
+	return out
+}
+
+func zoneFromPath(p string) string {
+	const marker = "zoneinfo/"
+	i := strings.LastIndex(p, marker)
+	if i < 0 {
+		return ""
+	}
+	name := p[i+len(marker):]
+	if _, err := time.LoadLocation(name); err != nil {
+		return ""
+	}
+	return name
 }
 
 func expandHome(p string) (string, error) {

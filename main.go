@@ -49,7 +49,7 @@ func run(args []string) error {
 		posterShort  bool
 	)
 
-	fs.BoolVarP(&winOpts.Yesterday, "yesterday", "y", false, "Collect yesterday's activity (local timezone)")
+	fs.BoolVarP(&winOpts.Yesterday, "yesterday", "y", false, "Collect yesterday's activity (system timezone, or timezone in config)")
 	fs.StringVar(&winOpts.Date, "date", "", "Collect activity for a specific date (YYYY-MM-DD)")
 	fs.IntVar(&winOpts.Days, "days", 0, "Collect activity for the last N days including today")
 	fs.StringVar(&winOpts.Since, "since", "", "Start of window (YYYY-MM-DD or RFC3339)")
@@ -135,13 +135,14 @@ func run(args []string) error {
 			short:        posterShort,
 			winOpts:      winOpts,
 			ghOpts:       ghOpts,
+			timezone:     cfg.Timezone,
 		})
 	}
 
 	if err := deps.RequireGH(); err != nil {
 		return err
 	}
-	recap, err := collectRecap(winOpts, ghOpts)
+	recap, err := collectRecap(winOpts, ghOpts, cfg.Timezone)
 	if err != nil {
 		return err
 	}
@@ -152,15 +153,19 @@ func run(args []string) error {
 	return format.Pretty(os.Stdout, recap, format.Options{Full: ghOpts.Full})
 }
 
-func collectRecap(winOpts window.Options, ghOpts github.Options) (*model.Recap, error) {
-	win, err := window.Resolve(time.Now(), winOpts)
+func collectRecap(winOpts window.Options, ghOpts github.Options, timezone string) (*model.Recap, error) {
+	loc, tzName, err := config.LoadLocation(timezone)
+	if err != nil {
+		return nil, err
+	}
+	win, err := window.Resolve(time.Now().In(loc), winOpts)
 	if err != nil {
 		return nil, err
 	}
 
 	ghOpts.From = win.From
 	ghOpts.To = win.To
-	ghOpts.Timezone = win.Timezone
+	ghOpts.Timezone = tzName
 	ghOpts.Full = ghOpts.Full || ghOpts.IncludeFiles
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
@@ -197,6 +202,7 @@ type posterRunOpts struct {
 	short        bool
 	winOpts      window.Options
 	ghOpts       github.Options
+	timezone     string
 }
 
 func runPoster(o posterRunOpts) error {
@@ -241,7 +247,7 @@ func runPoster(o posterRunOpts) error {
 		}
 		opts.Command = poster.InputCommand(o.posterInput)
 	} else {
-		if recap, err = collectRecap(o.winOpts, o.ghOpts); err != nil {
+		if recap, err = collectRecap(o.winOpts, o.ghOpts, o.timezone); err != nil {
 			return err
 		}
 		opts.Command = poster.Command(poster.CommandFlags{

@@ -72,11 +72,10 @@ func inWindow(ts, from, to time.Time) bool {
 
 // prInWindow decides whether an authored PR belongs to the collection window.
 //
-// GitHub's contributionsCollection is pre-aggregated by UTC day: with an
-// arbitrary from/to (e.g. local midnight) it returns PRs whose contribution
-// event lies outside the requested window. Every PR therefore has to be
-// re-checked against its own timestamps. A merged PR counts when it was merged
-// in the window; an unmerged PR counts when it was opened or updated in it.
+// GitHub's contributionsCollection returns a calendar day and ignores the clock.
+// from/to are sent in the window timezone so that date is the local day; each
+// PR is still re-checked against the exact window. A merged PR counts when it
+// was merged in the window; an unmerged PR counts when it was opened or updated in it.
 func prInWindow(pr model.PullRequest, from, to time.Time) bool {
 	if pr.MergedAt != nil {
 		return inWindow(*pr.MergedAt, from, to)
