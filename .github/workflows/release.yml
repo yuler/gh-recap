@@ -2,17 +2,114 @@ name: release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Semver bump (ignored when version is set)
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: Explicit version without leading v (optional)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  release:
+  plan:
+    name: Plan release
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.resolve.outputs.skip }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      create_tag: ${{ steps.resolve.outputs.create_tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+      bump: ${{ steps.resolve.outputs.bump }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          ref: ${{ github.sha }}
+
+      - name: Resolve release plan
+        id: resolve
+        env:
+          INPUT_BUMP: ${{ inputs.bump || 'patch' }}
+          INPUT_VERSION: ${{ inputs.version || '' }}
+          CHECK_GITHUB_RELEASE: "1"
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/resolve-release.mjs
+
+  test:
+    name: Test
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - uses: jdx/mise-action@v2
+
+      - name: Test
+        run: mise run test
+
+  publish:
+    name: Publish
+    needs: [plan, test]
+    if: needs.plan.outputs.skip != 'true' && needs.test.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          ref: ${{ needs.plan.outputs.sha }}
+
+      # Tag the planned commit before precompile. gh release create otherwise
+      # tags the default branch tip. A GITHUB_TOKEN tag push does not re-trigger
+      # this workflow.
+      - name: Create tag
+        id: tag
+        if: needs.plan.outputs.create_tag == 'true'
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          TARGET_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git tag "$TAG" "$TARGET_SHA"
+          git push origin "refs/tags/$TAG"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
       - uses: cli/gh-extension-precompile@v2
         with:
           go_version_file: go.mod
+          release_tag: ${{ needs.plan.outputs.tag }}
+
+      - name: Delete tag if publish failed
+        if: failure() && steps.tag.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists; leaving the tag in place."
+            exit 0
+          fi
+          git push origin ":refs/tags/$TAG"
