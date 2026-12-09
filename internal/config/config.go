@@ -69,14 +69,14 @@ include_files: false
 timezone: ""
 
 poster:
-  # Comma-separated styles: code, receipt, terminal.
+  # Comma-separated styles: code, receipt, terminal, or all.
   style: receipt
 
-  # Comma-separated themes: light, dark.
+  # Comma-separated themes: light, dark, or all.
   theme: light
 
   # Output directory or file (.svg, .png, a directory, or "-" for stdout).
-  # Empty writes gh-recap-<date>.png in the working directory.
+  # Empty writes gh-recap-<date>.png in the working directory. Maps to --poster-outdir.
   outdir: ""
 
   # svg or png. Empty infers the format from outdir, otherwise png.

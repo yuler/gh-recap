@@ -102,7 +102,7 @@ gh recap --config ~/dotfiles/gh-recap.yaml --config-init
 gh recap --config-init --overwrite
 ```
 
-`--config-init` writes a commented YAML file with the current defaults (styles `code,receipt,terminal`, themes `light,dark`, `--outdir`, `--public`, and the rest). It writes the system IANA timezone into `timezone` (empty in a hand-written file means the system zone). It refuses to replace an existing file unless you pass `--overwrite`.
+`--config-init` writes a commented YAML file with the current defaults (styles `code,receipt,terminal`, themes `light,dark`, `--poster-outdir`, `--public`, and the rest). It writes the system IANA timezone into `timezone` (empty in a hand-written file means the system zone). It refuses to replace an existing file unless you pass `--overwrite`.
 
 ## Poster Mode (`--poster`)
 
@@ -112,18 +112,18 @@ Generate a shareable SVG or Retina PNG poster from your GitHub activity, or from
 # Today's activity as a receipt poster (default style: receipt, theme: light)
 gh recap --poster
 
-# Pick a style and theme; the format is inferred from the --outdir extension
-gh recap --yesterday --poster --poster-style terminal --poster-theme dark --outdir recap.png
-gh recap --days 7 --poster --poster-style code --outdir weekly.svg
+# Pick a style and theme; the format is inferred from the --poster-outdir extension
+gh recap --yesterday --poster --poster-style terminal --poster-theme dark --poster-outdir recap.png
+gh recap --days 7 --poster --poster-style code --poster-outdir weekly.svg
 
 # A directory gets the dated filename inside it: tmp/gh-recap-<date>.png
-gh recap --poster --yesterday --outdir tmp
+gh recap --poster --yesterday --poster-outdir tmp
 
 # One fetch, every style and theme. A directory receives one file per combination.
 # The receipt and light defaults are included too, so the files stay distinct:
 # tmp/gh-recap-<date>-receipt-light.png, ...-code-dark.png, and so on.
 # A single poster (no extra style or theme) stays gh-recap-<date>.png.
-gh recap --poster --yesterday --poster-style receipt,code,terminal --poster-theme light,dark --outdir tmp
+gh recap --poster --yesterday --poster-style all --poster-theme all --poster-outdir tmp
 
 # Busy day: show at most 4 items per repo and 6 repos, folding the rest into "+N more"
 gh recap --yesterday --poster --poster-short
@@ -132,19 +132,19 @@ gh recap --yesterday --poster --poster-short
 gh recap --poster --poster-title "Weekly Ship Log"
 
 # Render from saved or piped JSON
-gh recap --json > recap.json && gh recap --poster-input recap.json --outdir recap.png
-gh recap --json | gh recap --poster-input - --outdir recap.png
+gh recap --json > recap.json && gh recap --poster-input recap.json --poster-outdir recap.png
+gh recap --json | gh recap --poster-input - --poster-outdir recap.png
 ```
 
-| Flag              | Values                                     | Default                     |
-| ----------------- | ------------------------------------------ | --------------------------- |
-| `--poster-style`  | `code`, `receipt`, `terminal` (repeatable) | `receipt`                   |
-| `--poster-theme`  | `light`, `dark` (repeatable)               | `light`                     |
-| `--outdir`        | `*.svg`, `*.png`, directory, or `-`        | `gh-recap-<date>.png`       |
-| `--poster-format` | `svg`, `png`                               | from `--outdir`, or png     |
-| `--poster-input`  | gh-recap JSON file, or `-`                 | collect live activity       |
-| `--poster-title`  | any text                                   | the style's own heading     |
-| `--poster-short`  | flag                                       | off (list everything)       |
+| Flag              | Values                                            | Default                        |
+| ----------------- | ------------------------------------------------- | ------------------------------ |
+| `--poster-style`  | `code`, `receipt`, `terminal`, `all` (repeatable) | `receipt`                      |
+| `--poster-theme`  | `light`, `dark`, `all` (repeatable)               | `light`                        |
+| `--poster-outdir` | `*.svg`, `*.png`, directory, or `-`               | `gh-recap-<date>.png`          |
+| `--poster-format` | `svg`, `png`                                      | from `--poster-outdir`, or png |
+| `--poster-input`  | gh-recap JSON file, or `-`                        | collect live activity          |
+| `--poster-title`  | any text                                          | the style's own heading        |
+| `--poster-short`  | flag                                              | off (list everything)          |
 
 Styles:
 

@@ -18,7 +18,7 @@ In an AI-first coding workflow (AI writes code → PR → Agent review → human
 | Attribution     | Default `@me` (auto-exclude pure bots like `dependabot`, `github-actions`); supports `--user`, `--org`, `--repo`                                                                                                    |
 | Aggregation     | Grouped by `Repo → PRs (title, state, +add/-del) + Direct commits + Issues/Releases`; `--full` adds truncated PR bodies & nested PR commits; `--include-files` adds changed file paths                              |
 | Output Format   | Clean Markdown to stdout by default (pretty-rendered on TTY via glamour); `--json` for machine-readable schema; `--poster` for SVG/PNG posters                                                                      |
-| Posters         | Three styles (`--poster-style`, repeatable: code, receipt, terminal) × two themes (`--poster-theme`, repeatable: light, dark); one fetch writes every combination; optional config via `--config` / `--config-init` |
+| Posters         | Three styles (`--poster-style`: code, receipt, terminal, or `all`) × two themes (`--poster-theme`: light, dark, or `all`); one fetch writes every combination; output via `--poster-outdir`; optional config via `--config` / `--config-init` |
 | Companion Skill | Maintained in this repo (`skills/gh-recap/SKILL.md`); summarizes in chat by default without forcing file writes                                                                                                     |
 
 ## 3. Similar Tools Surveyed
