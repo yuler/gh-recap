@@ -22,13 +22,13 @@ run = [
 
 [tasks."cli:use:status"]
 description = "Show whether gh-recap is local, production, or missing"
-run = "./scripts/cli-use-status.sh"
+run = "./scripts/cli-use.sh status"
 
 [tasks."cli:use:local"]
 description = "Build and point gh recap at this local checkout (works from worktrees)"
 depends = ["build"]
-run = "./scripts/cli-use-local.sh"
+run = "./scripts/cli-use.sh local"
 
 [tasks."cli:use:prod"]
 description = "Install the latest published yuler/gh-recap release"
-run = "./scripts/cli-use-prod.sh"
+run = "./scripts/cli-use.sh prod"
