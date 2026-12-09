@@ -68,6 +68,30 @@ gh recap --org my-org --repo owner/name --user octocat
 
 `--public` reads public repositories only. The default reads public and private repositories.
 
+## What is collected (and what is not)
+
+`gh-recap` is intentionally incomplete in a few places so Agents and humans can trust the output:
+
+| Source | Scope in v1 |
+| ------ | ----------- |
+| Merged PRs | `author:@me` **and** `merged:` in the window — PRs you merge as a maintainer but did not author are out of scope (unless they also appear via your reviews / updates) |
+| Authored PRs | From the contribution graph; open PRs can enter via `createdAt` **or** `updatedAt` in the window (including non-human update noise) |
+| Reviews | Reviews you submitted in the window |
+| Issues | **Created** in the window only — not comments, closes, or assignments |
+| Direct commits | Author commits on repos already discovered, minus SHAs already under captured PRs |
+| Releases | Only for repos already discovered via commits / PRs / reviews / issues; author is **not** filtered to `@me` (bots excluded only). A release-only day with no other activity on that repo can miss it |
+
+### Hard caps (silent truncation today)
+
+Collection stops at fixed limits; remaining items are omitted without a warning in current releases (cap warnings are tracked separately):
+
+- Contribution buckets: up to **100** repositories each (`maxRepositories: 100`)
+- Per-repo PR / review / issue contributions: **100** nodes (`contributions(first: 100)`)
+- PR nested commits / files: first **100**
+- Merged-PR search: **50 × 10** pages (≤ **500** results)
+- Direct commits: ≤ **1000** / repo (`100 × 10` pages)
+- Releases: ≤ **500** / repo (`100 × 5` pages)
+
 ## Configuration
 
 Defaults live in `$GH_RECAP_CONFIG`, `$XDG_CONFIG_HOME/gh-recap/config.yaml`, or `~/.config/gh-recap/config.yaml`. Command-line flags override the file.
