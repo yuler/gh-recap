@@ -81,9 +81,9 @@ gh recap --org my-org --repo owner/name --user octocat
 | Direct commits | Author commits on repos already discovered, minus SHAs already under captured PRs |
 | Releases | Only for repos already discovered via commits / PRs / reviews / issues; author is **not** filtered to `@me` (bots excluded only). A release-only day with no other activity on that repo can miss it |
 
-### Hard caps (silent truncation today)
+### Hard caps
 
-Collection stops at fixed limits; remaining items are omitted without a warning in current releases (cap warnings are tracked separately):
+Collection stops at fixed limits. When a limit is hit, a stable `cap:<name>: …` string is appended to `warnings` (also printed on stderr and, for Markdown, a short `> warnings:` footer):
 
 - Contribution buckets: up to **100** repositories each (`maxRepositories: 100`)
 - Per-repo PR / review / issue contributions: **100** nodes (`contributions(first: 100)`)

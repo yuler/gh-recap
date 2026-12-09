@@ -81,9 +81,9 @@ gh recap --org my-org --repo owner/name --user octocat
 | Direct commits | 已发现仓库上、作者为你的 commit，并去掉已归入捕获 PR 的 SHA |
 | Releases | 仅针对已通过 commits / PRs / reviews / issues 发现的仓库；发布者**不**按 `@me` 过滤（只排除 bot）。若某天只有 release、该仓库没有其它活动，可能漏掉 |
 
-### 硬上限（当前为静默截断）
+### 硬上限
 
-到达固定上限后停止拉取，多出的条目会被省略，当前版本不会告警（cap 警告另有跟踪）：
+到达固定上限后停止拉取。命中上限时会向 `warnings` 追加稳定的 `cap:<name>: …` 字符串（同时打到 stderr；Markdown 还会有简短的 `> warnings:` 页脚）：
 
 - 贡献桶：每类最多 **100** 个仓库（`maxRepositories: 100`）
 - 单仓 PR / review / issue 贡献：各 **100** 条（`contributions(first: 100)`）

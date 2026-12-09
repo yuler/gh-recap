@@ -103,6 +103,28 @@ func TestMarkdownSimpleAndFull(t *testing.T) {
 	}
 }
 
+func TestMarkdownWarningsFooter(t *testing.T) {
+	recap := &model.Recap{
+		User:     "yuler",
+		Warnings: []string{"cap:merged_prs: reached 500-result limit; some merged PRs may be missing"},
+	}
+	recap.ComputeSummary()
+
+	var buf bytes.Buffer
+	if err := Markdown(&buf, recap, Options{}); err != nil {
+		t.Fatalf("Markdown failed: %v", err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		"> warnings:\n",
+		"> - cap:merged_prs: reached 500-result limit; some merged PRs may be missing\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("markdown missing %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestPrettyFallsBackWithoutColor(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	t.Setenv("CLICOLOR_FORCE", "")

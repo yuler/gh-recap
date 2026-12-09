@@ -43,8 +43,11 @@ func (c *Collector) fetchDirectCommits(
 	from, to time.Time,
 	prCommitSHAs map[string]struct{},
 	prs map[int]model.PullRequest,
-) ([]model.Commit, error) {
-	var direct []model.Commit
+) ([]model.Commit, bool, error) {
+	var (
+		direct []model.Commit
+		capped bool
+	)
 	for page := 1; page <= maxCommitPages; page++ {
 		params := url.Values{}
 		params.Set("author", login)
@@ -56,7 +59,7 @@ func (c *Collector) fetchDirectCommits(
 		endpoint := fmt.Sprintf("repos/%s/commits?%s", repoName, params.Encode())
 		var raw []restCommit
 		if err := c.rest.Get(endpoint, &raw); err != nil {
-			return direct, err
+			return direct, capped, err
 		}
 
 		for _, rc := range raw {
@@ -85,8 +88,11 @@ func (c *Collector) fetchDirectCommits(
 		if len(raw) < restPageSize {
 			break
 		}
+		if page == maxCommitPages {
+			capped = true
+		}
 	}
-	return direct, nil
+	return direct, capped, nil
 }
 
 type restRelease struct {
@@ -99,13 +105,16 @@ type restRelease struct {
 	Author      *restAuthor `json:"author"`
 }
 
-func (c *Collector) fetchReleases(repoName string, from, to time.Time) ([]model.Release, error) {
-	var out []model.Release
+func (c *Collector) fetchReleases(repoName string, from, to time.Time) ([]model.Release, bool, error) {
+	var (
+		out    []model.Release
+		capped bool
+	)
 	for page := 1; page <= maxReleasePages; page++ {
 		endpoint := fmt.Sprintf("repos/%s/releases?per_page=%d&page=%d", repoName, restPageSize, page)
 		var raw []restRelease
 		if err := c.rest.Get(endpoint, &raw); err != nil {
-			return out, err
+			return out, capped, err
 		}
 
 		reachedOlder := false
@@ -134,6 +143,9 @@ func (c *Collector) fetchReleases(repoName string, from, to time.Time) ([]model.
 		if len(raw) < restPageSize || reachedOlder {
 			break
 		}
+		if page == maxReleasePages {
+			capped = true
+		}
 	}
-	return out, nil
+	return out, capped, nil
 }
