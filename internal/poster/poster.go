@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/yuler/gh-recap/internal/model"
@@ -154,11 +155,10 @@ func ParseRecapJSON(data []byte) (*model.Recap, error) {
 
 // item is one activity row, mirroring the board's item kinds.
 type item struct {
-	kind    string // pr, rel, commit, review, issue
+	kind    string // pr, commit, review, issue
 	no      int
 	state   string
 	title   string
-	tag     string
 	sha     string
 	by      string
 	add     int
@@ -167,11 +167,12 @@ type item struct {
 }
 
 type repoView struct {
-	name    string
-	private bool
-	summary string
-	items   []item
-	more    int
+	name     string
+	private  bool
+	summary  string
+	items    []item
+	more     int
+	releases []string // newest-first tag names, rendered as a single row at the bottom
 }
 
 type view struct {
@@ -202,7 +203,11 @@ func buildView(r *model.Recap, opts Options) view {
 		repos = repos[:shortRepos]
 	}
 	for _, repo := range repos {
-		rv := repoView{name: repo.NameWithOwner, private: repo.IsPrivate, summary: repoSummary(repo), items: repoItems(repo)}
+		releases := make([]string, 0, len(repo.Releases))
+		for _, rel := range repo.Releases {
+			releases = append(releases, rel.TagName)
+		}
+		rv := repoView{name: repo.NameWithOwner, private: repo.IsPrivate, summary: repoSummary(repo), items: repoItems(repo), releases: releases}
 		if opts.Short && len(rv.items) > shortItemsPerRepo {
 			rv.more = len(rv.items) - shortItemsPerRepo
 			rv.items = rv.items[:shortItemsPerRepo]
@@ -212,18 +217,12 @@ func buildView(r *model.Recap, opts Options) view {
 	return v
 }
 
-// repoItems lists a repo's activity: PRs, releases, direct commits, reviews, issues.
+// repoItems lists a repo's activity: PRs, direct commits, reviews, issues.
+// Releases are stored separately on repoView so they render as a single footer row.
 func repoItems(repo model.RepoActivity) []item {
 	var out []item
 	for _, pr := range repo.PullRequests {
 		out = append(out, item{kind: "pr", no: pr.Number, state: strings.ToUpper(pr.State), title: oneLine(pr.Title), add: pr.Additions, del: pr.Deletions, hasDiff: true})
-	}
-	if n := len(repo.Releases); n == 1 {
-		out = append(out, item{kind: "rel", tag: repo.Releases[0].TagName})
-	} else if n > 1 {
-		// Newest-first from the collector; show oldest … newest with a count.
-		oldest, newest := repo.Releases[n-1].TagName, repo.Releases[0].TagName
-		out = append(out, item{kind: "rel", tag: fmt.Sprintf("%d · %s…%s", n, oldest, newest)})
 	}
 	for _, c := range repo.DirectCommits {
 		out = append(out, item{kind: "commit", sha: c.ShortSHA(), title: oneLine(c.Message), add: c.Additions, del: c.Deletions, hasDiff: true})
@@ -235,6 +234,67 @@ func repoItems(repo model.RepoActivity) []item {
 		out = append(out, item{kind: "issue", no: is.Number, state: strings.ToUpper(is.State), title: oneLine(is.Title)})
 	}
 	return out
+}
+
+func releaseLabel(n int) string {
+	if n == 1 {
+		return "RELEASE"
+	}
+	return "RELEASES"
+}
+
+// fitReleaseTags packs as many newest-first release tags as fit in maxCells
+// (accounting for ", " separators and optional per-tag quoteExtra cells),
+// returning the visible tags and the count of hidden tags collapsed into "+N".
+func fitReleaseTags(tags []string, maxCells, quoteExtra int) ([]string, int) {
+	if len(tags) == 0 {
+		return nil, 0
+	}
+	if maxCells < 1 {
+		maxCells = 1
+	}
+	total := 0
+	for i, tag := range tags {
+		if i > 0 {
+			total += 2 // ", "
+		}
+		total += cells(tag) + quoteExtra
+	}
+	if total <= maxCells {
+		return tags, 0
+	}
+	if len(tags) == 1 {
+		budget := maxCells - quoteExtra
+		if budget < 1 {
+			budget = 1
+		}
+		return []string{fit(tags[0], budget)}, 0
+	}
+	best := 0
+	used := 0
+	for k := 1; k < len(tags); k++ {
+		if k > 1 {
+			used += 2
+		}
+		used += cells(tags[k-1]) + quoteExtra
+		hidden := len(tags) - k
+		overflow := 2 + 1 + len(strconv.Itoa(hidden)) + quoteExtra // ", +N" (or `, "+N"`)
+		if used+overflow <= maxCells {
+			best = k
+		} else {
+			break
+		}
+	}
+	if best > 0 {
+		return tags[:best], len(tags) - best
+	}
+	hidden := len(tags) - 1
+	overflow := 2 + 1 + len(strconv.Itoa(hidden)) + quoteExtra
+	budget := maxCells - overflow - quoteExtra
+	if budget < 1 {
+		budget = 1
+	}
+	return []string{fit(tags[0], budget)}, hidden
 }
 
 func repoSummary(repo model.RepoActivity) string {

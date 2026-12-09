@@ -58,21 +58,9 @@ func (c codePen) field(name string, value span, tail string) []span {
 }
 
 func (c codePen) item(i item, max int) []span {
-	call := func(name string, args ...span) []span {
-		out := []span{c.fn(name), c.fg("(")}
-		for x, a := range args {
-			if x > 0 {
-				out = append(out, c.fg(", "))
-			}
-			out = append(out, a)
-		}
-		return append(out, c.fg("),"))
-	}
 	switch i.kind {
 	case "pr":
 		return c.titled(max, "pr", []span{c.num(i.no), c.state(i.state)}, i.title, c.diffComment(i.add, i.del))
-	case "rel":
-		return call("release", c.str(i.tag))
 	case "commit":
 		return c.titled(max, "commit", []span{c.str(i.sha)}, i.title, c.diffComment(i.add, i.del))
 	case "review":
@@ -85,6 +73,30 @@ func (c codePen) item(i item, max int) []span {
 	default:
 		return c.titled(max, "issue", []span{c.num(i.no), c.state(i.state)}, i.title, nil)
 	}
+}
+
+func (c codePen) releases(rels []string, max int) []span {
+	if len(rels) == 1 {
+		budget := max - len("release(") - len("),") - 2
+		if budget < 1 {
+			budget = 1
+		}
+		return []span{c.fn("release"), c.fg("("), c.str(fit(rels[0], budget)), c.fg("),")}
+	}
+	comment := "// " + strconv.Itoa(len(rels))
+	budget := max - len("releases(") - len("), ") - len(comment)
+	shown, hidden := fitReleaseTags(rels, budget, 2)
+	out := []span{c.fn("releases"), c.fg("(")}
+	for x, tag := range shown {
+		if x > 0 {
+			out = append(out, c.fg(", "))
+		}
+		out = append(out, c.str(tag))
+	}
+	if hidden > 0 {
+		out = append(out, c.fg(", "), c.str("+"+strconv.Itoa(hidden)))
+	}
+	return append(out, c.fg("), "), c.com(comment))
 }
 
 // titled is name(head..., "title"), tail. The title fills whatever cells remain on the line.
@@ -156,6 +168,9 @@ func codeLines(v view, c codePen, cmd string) [][]span {
 		}
 		if r.more > 0 {
 			L = append(L, ind(3, c.com("// +"+strconv.Itoa(r.more)+" more items")))
+		}
+		if len(r.releases) > 0 {
+			L = append(L, ind(3, c.releases(r.releases, codeMaxCell-6)...))
 		}
 		L = append(L, ind(2, c.fg("],")))
 	}

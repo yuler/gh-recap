@@ -36,13 +36,13 @@ func TestTextEmbedsEmojiImage(t *testing.T) {
 	}
 }
 
-func TestNotoEmojiSparkles(t *testing.T) {
+func TestEmojiFontSparkles(t *testing.T) {
 	g := notoEmoji('✨')
 	if g == nil {
-		t.Skip("Noto Color Emoji is not installed")
+		t.Skip("no supported color emoji font is installed")
 	}
-	if g.w != 136 || g.h != 128 || g.bearingY != 101 || g.ppem != 109 {
-		t.Fatalf("sparkles metrics: %+v", g)
+	if g.w <= 0 || g.h <= 0 || g.ppem <= 0 || g.bearingY <= 0 {
+		t.Fatalf("invalid sparkles metrics: %+v", g)
 	}
 	if !bytes.HasPrefix(g.png, []byte("\x89PNG\r\n\x1a\n")) {
 		t.Fatal("glyph is not a PNG")

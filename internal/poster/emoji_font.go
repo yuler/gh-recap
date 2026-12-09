@@ -3,6 +3,8 @@ package poster
 import (
 	"encoding/base64"
 	"encoding/binary"
+	"io"
+	"math"
 	"os"
 	"os/exec"
 	"strings"
@@ -50,8 +52,17 @@ type emojiFont struct {
 	cbdt   []byte
 	cmap   []cmapSpan
 	ranges []glyphRun
-	mu     sync.Mutex
-	cache  map[rune]*emojiBitmap
+
+	// sbix fields (Apple Color Emoji .ttc/.ttf), read on demand via ra so the
+	// ~190 MB font file is never loaded into memory.
+	ra         io.ReaderAt
+	sbixStrike int64
+	numGlyphs  int
+	ascender   int
+	descender  int
+
+	mu    sync.Mutex
+	cache map[rune]*emojiBitmap
 }
 
 type cmapSpan struct {
@@ -80,6 +91,9 @@ func (f *emojiFont) lookup(r rune) *emojiBitmap {
 	gid, ok := f.glyphID(r)
 	if !ok {
 		return nil
+	}
+	if f.ra != nil {
+		return f.lookupSBIX(gid)
 	}
 	for _, run := range f.ranges {
 		if gid < run.first || gid > run.last {
@@ -115,6 +129,56 @@ func (f *emojiFont) lookup(r rune) *emojiBitmap {
 	return nil
 }
 
+func (f *emojiFont) lookupSBIX(gid int) *emojiBitmap {
+	if gid < 0 || gid >= f.numGlyphs {
+		return nil
+	}
+	var offBuf [8]byte
+	if _, err := f.ra.ReadAt(offBuf[:], f.sbixStrike+4+int64(gid)*4); err != nil {
+		return nil
+	}
+	start := binary.BigEndian.Uint32(offBuf[0:4])
+	end := binary.BigEndian.Uint32(offBuf[4:8])
+	if end <= start || end-start <= 8 {
+		return nil
+	}
+	size := int(end - start)
+	if size > 1<<20 { // sanity cap: a single emoji PNG is a few KB
+		return nil
+	}
+	buf := make([]byte, size)
+	if _, err := f.ra.ReadAt(buf, f.sbixStrike+int64(start)); err != nil {
+		return nil
+	}
+	ox := int(int16(binary.BigEndian.Uint16(buf[0:2])))
+	oy := int(int16(binary.BigEndian.Uint16(buf[2:4])))
+	if string(buf[4:8]) != "png " {
+		return nil
+	}
+	png := buf[8:]
+	if len(png) < 24 || string(png[:8]) != "\x89PNG\r\n\x1a\n" {
+		return nil
+	}
+	w := int(binary.BigEndian.Uint32(png[16:20]))
+	h := int(binary.BigEndian.Uint32(png[20:24]))
+	if w <= 0 || h <= 0 {
+		return nil
+	}
+	bearingY := h*8/10 + oy
+	if f.ascender > 0 && f.descender < 0 {
+		descPx := int(math.Round(float64(f.descender) / float64(f.ascender-f.descender) * float64(h)))
+		bearingY = h + oy + descPx
+	}
+	return &emojiBitmap{
+		png:      png,
+		w:        w,
+		h:        h,
+		bearingX: ox,
+		bearingY: bearingY,
+		ppem:     f.ppem,
+	}
+}
+
 func (f *emojiFont) glyphID(r rune) (int, bool) {
 	lo, hi := 0, len(f.cmap)
 	for lo < hi {
@@ -138,6 +202,8 @@ func findEmojiFont() string {
 		"/usr/share/fonts/noto/NotoColorEmoji.ttf",
 		"/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf",
 		"/usr/share/fonts/google-noto-color-emoji/NotoColorEmoji.ttf",
+		"/System/Library/Fonts/Apple Color Emoji.ttc",
+		"/Library/Fonts/Apple Color Emoji.ttc",
 	} {
 		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
 			return p
@@ -157,48 +223,187 @@ func findEmojiFont() string {
 	return ""
 }
 
+type tableRef struct {
+	off int64
+	ln  int64
+}
+
 func openEmojiFont(path string) *emojiFont {
 	if path == "" {
 		return nil
 	}
-	data, err := os.ReadFile(path)
+	file, err := os.Open(path)
 	if err != nil {
 		return nil
 	}
-	tables := sfntTables(data)
-	cbdt, ok1 := tables["CBDT"]
-	cblc, ok2 := tables["CBLC"]
-	cmap, ok3 := tables["cmap"]
-	if !ok1 || !ok2 || !ok3 {
+	fi, err := file.Stat()
+	if err != nil || fi.IsDir() {
+		_ = file.Close()
 		return nil
 	}
-	face := &emojiFont{cbdt: cbdt, cache: map[rune]*emojiBitmap{}}
-	if !face.parseCmap(cmap) || !face.parseCBLC(cblc) {
+	tables := readSFNTTableRefs(file, fi.Size())
+	if tables == nil {
+		_ = file.Close()
+		return nil
+	}
+	cmapRef, okCmap := tables["cmap"]
+	if !okCmap {
+		_ = file.Close()
+		return nil
+	}
+	cmap, ok := readTable(file, cmapRef)
+	if !ok {
+		_ = file.Close()
+		return nil
+	}
+
+	// Prefer CBDT/CBLC (Noto Color Emoji on Linux).
+	if cbdtRef, ok1 := tables["CBDT"]; ok1 {
+		if cblcRef, ok2 := tables["CBLC"]; ok2 {
+			cbdt, okD := readTable(file, cbdtRef)
+			cblc, okL := readTable(file, cblcRef)
+			_ = file.Close()
+			if !okD || !okL {
+				return nil
+			}
+			face := &emojiFont{cbdt: cbdt, cache: map[rune]*emojiBitmap{}}
+			if !face.parseCmap(cmap) || !face.parseCBLC(cblc) {
+				return nil
+			}
+			return face
+		}
+	}
+
+	// Fall back to sbix (Apple Color Emoji on macOS), keeping file open for
+	// on-demand glyph reads.
+	sbixRef, okSbix := tables["sbix"]
+	maxpRef, okMaxp := tables["maxp"]
+	if !okSbix || !okMaxp {
+		_ = file.Close()
+		return nil
+	}
+	face := &emojiFont{ra: file, cache: map[rune]*emojiBitmap{}}
+	if !face.parseCmap(cmap) || !face.parseSBIXHeader(file, sbixRef, maxpRef, tables["hhea"]) {
+		_ = file.Close()
 		return nil
 	}
 	return face
 }
 
-func sfntTables(data []byte) map[string][]byte {
-	if len(data) < 12 {
+func readTable(ra io.ReaderAt, ref tableRef) ([]byte, bool) {
+	if ref.off < 0 || ref.ln <= 0 || ref.ln > 64<<20 {
+		return nil, false
+	}
+	buf := make([]byte, ref.ln)
+	if _, err := ra.ReadAt(buf, ref.off); err != nil {
+		return nil, false
+	}
+	return buf, true
+}
+
+func readSFNTTableRefs(ra io.ReaderAt, fileSize int64) map[string]tableRef {
+	var hdr [12]byte
+	if _, err := ra.ReadAt(hdr[:], 0); err != nil {
 		return nil
 	}
-	n := int(binary.BigEndian.Uint16(data[4:6]))
-	out := make(map[string][]byte, n)
-	for i := 0; i < n; i++ {
-		rec := 12 + i*16
-		if rec+16 > len(data) {
-			return out
+	var sfntOff int64
+	if string(hdr[0:4]) == "ttcf" {
+		numFonts := binary.BigEndian.Uint32(hdr[8:12])
+		if numFonts == 0 {
+			return nil
 		}
-		tag := string(data[rec : rec+4])
-		off := int(binary.BigEndian.Uint32(data[rec+8 : rec+12]))
-		ln := int(binary.BigEndian.Uint32(data[rec+12 : rec+16]))
-		if off < 0 || ln < 0 || off+ln > len(data) {
+		var firstOff [4]byte
+		if _, err := ra.ReadAt(firstOff[:], 12); err != nil {
+			return nil
+		}
+		sfntOff = int64(binary.BigEndian.Uint32(firstOff[:]))
+		if _, err := ra.ReadAt(hdr[:], sfntOff); err != nil {
+			return nil
+		}
+	}
+	n := int(binary.BigEndian.Uint16(hdr[4:6]))
+	if n == 0 || sfntOff+12+int64(n)*16 > fileSize {
+		return nil
+	}
+	recs := make([]byte, n*16)
+	if _, err := ra.ReadAt(recs, sfntOff+12); err != nil {
+		return nil
+	}
+	out := make(map[string]tableRef, n)
+	for i := 0; i < n; i++ {
+		rec := recs[i*16 : (i+1)*16]
+		tag := string(rec[0:4])
+		off := int64(binary.BigEndian.Uint32(rec[8:12]))
+		ln := int64(binary.BigEndian.Uint32(rec[12:16]))
+		if off < 0 || ln < 0 || off+ln > fileSize {
 			continue
 		}
-		out[tag] = data[off : off+ln]
+		out[tag] = tableRef{off: off, ln: ln}
 	}
 	return out
+}
+
+func (f *emojiFont) parseSBIXHeader(ra io.ReaderAt, sbixRef, maxpRef, hheaRef tableRef) bool {
+	if maxpRef.ln < 6 || sbixRef.ln < 12 {
+		return false
+	}
+	var maxp [6]byte
+	if _, err := ra.ReadAt(maxp[:], maxpRef.off); err != nil {
+		return false
+	}
+	f.numGlyphs = int(binary.BigEndian.Uint16(maxp[4:6]))
+	if f.numGlyphs == 0 {
+		return false
+	}
+	if hheaRef.ln >= 8 {
+		var hhea [8]byte
+		if _, err := ra.ReadAt(hhea[:], hheaRef.off); err == nil {
+			f.ascender = int(int16(binary.BigEndian.Uint16(hhea[4:6])))
+			f.descender = int(int16(binary.BigEndian.Uint16(hhea[6:8])))
+		}
+	}
+	var hdr [8]byte
+	if _, err := ra.ReadAt(hdr[:], sbixRef.off); err != nil {
+		return false
+	}
+	nstrikes := int(binary.BigEndian.Uint32(hdr[4:8]))
+	if nstrikes <= 0 || nstrikes > 64 || int64(8+nstrikes*4) > sbixRef.ln {
+		return false
+	}
+	offsBuf := make([]byte, nstrikes*4)
+	if _, err := ra.ReadAt(offsBuf, sbixRef.off+8); err != nil {
+		return false
+	}
+	// Pick the smallest strike with ppem >= 64 (crisp at 2x poster scale without
+	// bloating base64), falling back to the largest available strike.
+	bestPPEM := 0
+	var bestOff int64
+	for i := 0; i < nstrikes; i++ {
+		so := int64(binary.BigEndian.Uint32(offsBuf[i*4 : (i+1)*4]))
+		if so+4+int64(f.numGlyphs+1)*4 > sbixRef.ln {
+			continue
+		}
+		var sh [4]byte
+		if _, err := ra.ReadAt(sh[:], sbixRef.off+so); err != nil {
+			continue
+		}
+		ppem := int(binary.BigEndian.Uint16(sh[0:2]))
+		if ppem == 0 {
+			continue
+		}
+		if bestPPEM == 0 ||
+			(ppem >= 64 && (bestPPEM < 64 || ppem < bestPPEM)) ||
+			(bestPPEM < 64 && ppem > bestPPEM) {
+			bestPPEM = ppem
+			bestOff = sbixRef.off + so
+		}
+	}
+	if bestPPEM == 0 {
+		return false
+	}
+	f.ppem = bestPPEM
+	f.sbixStrike = bestOff
+	return true
 }
 
 func (f *emojiFont) parseCmap(cmap []byte) bool {
