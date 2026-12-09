@@ -79,7 +79,7 @@ gh recap --org my-org --repo owner/name --user octocat
 | Reviews | Reviews you submitted in the window |
 | Issues | **Created** in the window only — not comments, closes, or assignments |
 | Direct commits | Author commits on repos already discovered, minus SHAs already under captured PRs |
-| Releases | Only for repos already discovered via commits / PRs / reviews / issues; author is **not** filtered to `@me` (bots excluded only). A release-only day with no other activity on that repo can miss it |
+| Releases | Only for repos already discovered via commits / PRs / reviews / issues; author is **not** filtered to `@me`, and bot-authored releases (e.g. `github-actions[bot]`) are included by default. Use `--ignore-bot-releases` to exclude them. A release-only day with no other activity on that repo can miss it |
 
 ### Hard caps
 

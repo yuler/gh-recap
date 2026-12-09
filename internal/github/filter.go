@@ -108,6 +108,11 @@ func matchesFilter(nameWithOwner, orgFilter, repoFilter string) bool {
 	return true
 }
 
+// keepRelease decides whether a release author survives the bot filter.
+func keepRelease(author *restAuthor, ignoreBotReleases bool) bool {
+	return !ignoreBotReleases || !isBotAuthor(author)
+}
+
 func isBotAuthor(author *restAuthor) bool {
 	if author == nil {
 		return false

@@ -27,6 +27,8 @@ type Options struct {
 	Full bool
 	// PublicOnly drops private repositories. The default reads public and private.
 	PublicOnly bool
+	// IgnoreBotReleases drops bot-authored releases. Default includes them.
+	IgnoreBotReleases bool
 	// Progress, when set, receives stage updates while Collect runs.
 	Progress func(Progress)
 }
@@ -285,7 +287,7 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 				state.activity.DirectCommits = commits
 			}
 
-			releases, releasesCapped, err := c.fetchReleases(repoName, opts.From, opts.To)
+			releases, releasesCapped, err := c.fetchReleases(repoName, opts.From, opts.To, opts.IgnoreBotReleases)
 			if err != nil {
 				addWarning(fmt.Sprintf("%s: fetch releases: %v", repoName, err))
 			}

@@ -41,7 +41,7 @@ Always read `warnings` in JSON (and the same lines on stderr). Treat prefixes as
 | `cap:<name>: …` | A hard collection limit was hit; the universe is **incomplete** — say so if it matters to the summary |
 | other strings | Soft fetch errors (e.g. one repo enrichment failed) |
 
-Do not invent activity that is not in the payload. Scope caveats (merged PRs = authored+merged only; issues = created only; releases only on already-discovered repos) are documented in the README.
+Do not invent activity that is not in the payload. Scope caveats (merged PRs = authored+merged only; issues = created only; releases only on already-discovered repos, bot-authored releases included by default unless `--ignore-bot-releases` is set) are documented in the README.
 
 ## When to add detail flags
 

@@ -17,12 +17,13 @@ const EnvConfigPath = "GH_RECAP_CONFIG"
 
 // File is the on-disk gh-recap configuration. Zero values match the CLI defaults.
 type File struct {
-	Public       bool   `yaml:"public"`
-	User         string `yaml:"user"`
-	Org          string `yaml:"org"`
-	Repo         string `yaml:"repo"`
-	Full         bool   `yaml:"full"`
-	IncludeFiles bool   `yaml:"include_files"`
+	Public            bool   `yaml:"public"`
+	User              string `yaml:"user"`
+	Org               string `yaml:"org"`
+	Repo              string `yaml:"repo"`
+	Full              bool   `yaml:"full"`
+	IncludeFiles      bool   `yaml:"include_files"`
+	IgnoreBotReleases bool   `yaml:"ignore_bot_releases"`
 	// Timezone is an IANA name. Empty means the system timezone.
 	Timezone string `yaml:"timezone"`
 	Poster   Poster `yaml:"poster"`
@@ -63,6 +64,9 @@ full: false
 
 # Include changed file paths on pull requests. true implies full.
 include_files: false
+
+# Exclude bot-authored releases (e.g. github-actions[bot]). false includes them.
+ignore_bot_releases: false
 
 # IANA timezone for the activity window (today, yesterday, --date, --days).
 # Empty uses the system timezone. config-init writes the detected system zone.

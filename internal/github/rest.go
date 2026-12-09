@@ -105,7 +105,7 @@ type restRelease struct {
 	Author      *restAuthor `json:"author"`
 }
 
-func (c *Collector) fetchReleases(repoName string, from, to time.Time) ([]model.Release, bool, error) {
+func (c *Collector) fetchReleases(repoName string, from, to time.Time, ignoreBotReleases bool) ([]model.Release, bool, error) {
 	var (
 		out    []model.Release
 		capped bool
@@ -122,7 +122,7 @@ func (c *Collector) fetchReleases(repoName string, from, to time.Time) ([]model.
 			if r.Draft || r.PublishedAt.IsZero() {
 				continue
 			}
-			if isBotAuthor(r.Author) {
+			if !keepRelease(r.Author, ignoreBotReleases) {
 				continue
 			}
 			if r.PublishedAt.Before(from) {
