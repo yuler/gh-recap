@@ -47,8 +47,10 @@ func run(args []string) error {
 		posterInput  string
 		posterTitle  string
 		posterShort  bool
+		showVersion  bool
 	)
 
+	fs.BoolVarP(&showVersion, "version", "V", false, "Print version and exit")
 	fs.BoolVarP(&winOpts.Yesterday, "yesterday", "y", false, "Collect yesterday's activity (system timezone, or timezone in config)")
 	fs.StringVar(&winOpts.Date, "date", "", "Collect activity for a specific date (YYYY-MM-DD)")
 	fs.IntVar(&winOpts.Days, "days", 0, "Collect activity for the last N days including today")
@@ -87,6 +89,11 @@ func run(args []string) error {
 			return nil
 		}
 		return err
+	}
+
+	if showVersion {
+		fmt.Printf("gh-recap %s\n", Version)
+		return nil
 	}
 
 	if overwrite && !configInit {

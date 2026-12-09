@@ -3,11 +3,17 @@ go = "1.27.4"
 
 [tasks.dev]
 description = "Run gh-recap locally (pass flags after the task name)"
-run = "go run ."
+run = """
+VERSION="$(git describe --tags --always --dirty 2>/dev/null || echo dev)"
+go run -ldflags "-X main.Version=${VERSION}" . "$@"
+"""
 
 [tasks.build]
 description = "Build the gh-recap binary"
-run = "go build -o gh-recap ."
+run = """
+VERSION="$(git describe --tags --always --dirty 2>/dev/null || echo dev)"
+go build -ldflags "-X main.Version=${VERSION}" -o gh-recap .
+"""
 
 [tasks.clean]
 description = "Remove the built gh-recap binary and generated posters"
@@ -19,3 +25,56 @@ run = [
   "go vet ./...",
   "go test ./...",
 ]
+
+[tasks."ext:check"]
+description = "Show whether gh-recap is local, production, or missing"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+line="$(gh extension list | awk -F '\t' '$1 == "gh recap" { print; exit }')"
+if [ -z "${line}" ]; then
+  echo "missing"
+  exit 1
+fi
+repo="$(printf '%s\n' "${line}" | awk -F '\t' '{ print $2 }')"
+version="$(printf '%s\n' "${line}" | awk -F '\t' '{ print $3 }')"
+if [ -z "${repo}" ]; then
+  echo "local"
+else
+  echo "production ${repo} ${version}"
+fi
+printf '%s\n' "${line}"
+"""
+
+[tasks."ext:local"]
+description = "Build and point gh recap at this local checkout (works from worktrees)"
+depends = ["build"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+EXT_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions"
+REPO_ROOT="$(pwd -P)"
+mkdir -p "${EXT_ROOT}"
+if [ ! -x "${REPO_ROOT}/gh-recap" ]; then
+  echo "gh-recap binary missing at ${REPO_ROOT}/gh-recap" >&2
+  exit 1
+fi
+if gh extension list | awk -F '\t' '$1 == "gh recap" { found=1 } END { exit !found }'; then
+  gh extension remove gh-recap
+fi
+rm -rf "${EXT_ROOT}/gh-recap"
+ln -sfn "${REPO_ROOT}" "${EXT_ROOT}/gh-recap"
+mise run ext:check
+"""
+
+[tasks."ext:prod"]
+description = "Install the latest published yuler/gh-recap release"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+if gh extension list | awk -F '\t' '$1 == "gh recap" { found=1 } END { exit !found }'; then
+  gh extension remove gh-recap
+fi
+gh extension install yuler/gh-recap
+mise run ext:check
+"""
