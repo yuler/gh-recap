@@ -26,21 +26,66 @@ If missing, ask the user to install it (or install from local repo):
 gh extension install yuler/gh-recap
 ```
 
+## Prefer `--json` when parsing
+
+- **Agents / pipelines:** run with `--json`. Read `schema_version` (currently `1`) and field notes in [`docs/json.md`](../../docs/json.md).
+- **Humans / chat skim:** default Markdown is fine.
+- Do **not** scrape Markdown for structure. Full Markdown (`--full`) may contain HTML fold comments (`<!-- {{{1 -->` / vim modeline) that are noise for parsers — prefer JSON for any programmatic use.
+
+## Warnings and completeness
+
+Always read `warnings` in JSON (and the same lines on stderr). Treat prefixes as:
+
+| Prefix / shape | Meaning |
+| -------------- | ------- |
+| `cap:<name>: …` | A hard collection limit was hit; the universe is **incomplete** — say so if it matters to the summary |
+| other strings | Soft fetch errors (e.g. one repo enrichment failed) |
+
+Do not invent activity that is not in the payload. Scope caveats (merged PRs = authored+merged only; issues = created only; releases only on already-discovered repos) are documented in the README.
+
+## When to add detail flags
+
+| Flag | Use when |
+| ---- | -------- |
+| `--full` | You need truncated PR bodies and nested commit lists for a deeper summary |
+| `--include-files` | You need changed file paths (implies `--full`) |
+
+Default (simple) mode is enough for most “what did I ship?” asks.
+
 ## Collecting Activity
 
 Pick the flag that matches the user's requested timeframe:
 
-- Today (default): `gh recap`
-- Yesterday (morning catch-up): `gh recap --yesterday`
-- Specific date: `gh recap --date YYYY-MM-DD`
-- Multi-day / weekly: `gh recap --days 7`
-- Custom range: `gh recap --since YYYY-MM-DD --until YYYY-MM-DD`
-- Filtered by org/repo: add `--org <org>` or `--repo <owner/repo>`
-- Public repositories only (default reads public and private): add `--public`
-- Need changed file paths for deeper context: add `--include-files`
-- Need exact machine-readable structure: add `--json`
-- Generate a shareable poster image (SVG/PNG): add `--poster --poster-style <receipt|code|terminal> --poster-theme <light|dark> --outdir <file-or-directory>` (both style and theme accept a comma-separated list or repeated flags; one fetch writes every combination; a directory receives `gh-recap-<date>.png`, or `gh-recap-<date>-<style>-<theme>.png` when more than one poster is produced — the receipt and light defaults are part of that name too; add `--poster-short` on busy days)
-- Render a poster from saved JSON: `gh recap --json > recap.json`, then `gh recap --poster-input recap.json --outdir <path>` (only gh-recap JSON is accepted)
+```bash
+# Today (default)
+gh recap --json
+
+# Yesterday (morning catch-up)
+gh recap --yesterday --json
+
+# Specific date / multi-day / custom range
+gh recap --date YYYY-MM-DD --json
+gh recap --days 7 --json
+gh recap --since YYYY-MM-DD --until YYYY-MM-DD --json
+
+# Filters
+gh recap --org <org> --json
+gh recap --repo <owner/repo> --json
+gh recap --public --json
+
+# Deeper detail
+gh recap --yesterday --full --json
+gh recap --yesterday --include-files --json
+```
+
+Poster (human shareable image; still collect with JSON first if you also need to summarize):
+
+```bash
+gh recap --poster --poster-style terminal --poster-theme dark --outdir recap.png
+gh recap --json > recap.json && gh recap --poster-input recap.json --outdir recap.png
+```
+
+`--poster-style` / `--poster-theme` accept comma-separated lists or repeated flags; one fetch writes every combination. Add `--poster-short` on busy days.
 
 ## Summarization Rules
 
@@ -52,3 +97,4 @@ Pick the flag that matches the user's requested timeframe:
    - **Collaboration** (PR reviews, Issues opened)
 4. **Stay concise & reply in chat**: Present the summary directly in the conversation (matching the user's language, e.g. Chinese). Do **not** write files to disk unless the user explicitly asks to save the recap.
 5. **Handle empty windows cleanly**: If no activity is found, state that briefly and suggest checking `--yesterday` or `--days 7`.
+6. **Surface truncation**: If any `cap:` warning is present, mention that the recap may be incomplete for that slice (without dumping the raw warning list unless useful).

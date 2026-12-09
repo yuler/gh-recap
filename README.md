@@ -68,6 +68,30 @@ gh recap --org my-org --repo owner/name --user octocat
 
 `--public` reads public repositories only. The default reads public and private repositories.
 
+## What is collected (and what is not)
+
+`gh-recap` is intentionally incomplete in a few places so Agents and humans can trust the output:
+
+| Source | Scope in v1 |
+| ------ | ----------- |
+| Merged PRs | `author:@me` **and** `merged:` in the window — PRs you merge as a maintainer but did not author are out of scope (unless they also appear via your reviews / updates) |
+| Authored PRs | From the contribution graph; open PRs can enter via `createdAt` **or** `updatedAt` in the window (including non-human update noise) |
+| Reviews | Reviews you submitted in the window |
+| Issues | **Created** in the window only — not comments, closes, or assignments |
+| Direct commits | Author commits on repos already discovered, minus SHAs already under captured PRs |
+| Releases | Only for repos already discovered via commits / PRs / reviews / issues; author is **not** filtered to `@me` (bots excluded only). A release-only day with no other activity on that repo can miss it |
+
+### Hard caps
+
+Collection stops at fixed limits. When a limit is hit, a stable `cap:<name>: …` string is appended to `warnings` (also printed on stderr and, for Markdown, a short `> warnings:` footer):
+
+- Contribution buckets: up to **100** repositories each (`maxRepositories: 100`)
+- Per-repo PR / review / issue contributions: **100** nodes (`contributions(first: 100)`)
+- PR nested commits / files: first **100**
+- Merged-PR search: **50 × 10** pages (≤ **500** results)
+- Direct commits: ≤ **1000** / repo (`100 × 10` pages)
+- Releases: ≤ **500** / repo (`100 × 5` pages)
+
 ## Configuration
 
 Defaults live in `$GH_RECAP_CONFIG`, `$XDG_CONFIG_HOME/gh-recap/config.yaml`, or `~/.config/gh-recap/config.yaml`. Command-line flags override the file.
@@ -131,6 +155,10 @@ Styles:
 Any `--poster-*` flag implies `--poster`. Posters use the system monospace fonts (`JetBrains Mono`, `SF Mono`, `Menlo`, `Consolas`) and system emoji fonts.
 
 > **Note on PNG export:** SVG is generated in pure Go with zero runtime dependencies. Exporting `.png` uses the first available local renderer in `PATH` (`resvg`, `rsvg-convert`, `inkscape`, or `magick`). Those renderers paint color-emoji fonts as blank or black glyphs, so when Noto Color Emoji is installed its color bitmaps are embedded in the SVG before rasterizing.
+
+## JSON for Agents
+
+`gh recap --json` includes `"schema_version": 1` and optional `warnings` (including `cap:` truncation signals). Field notes: [docs/json.md](./docs/json.md).
 
 ## Design
 

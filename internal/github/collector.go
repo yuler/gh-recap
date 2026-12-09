@@ -76,9 +76,16 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 		warningsMu.Unlock()
 	}
 
-	mergedPRs, err := c.fetchMergedPRs(login, opts.From, opts.To, opts.IncludeFiles, full, opts.PublicOnly)
+	for _, w := range contributionCapWarnings(contrib) {
+		addWarning(w)
+	}
+
+	mergedPRs, mergedCapped, err := c.fetchMergedPRs(login, opts.From, opts.To, opts.IncludeFiles, full, opts.PublicOnly)
 	if err != nil {
 		addWarning(fmt.Sprintf("fetch merged PRs: %v", err))
+	}
+	if mergedCapped {
+		addWarning(mergedPRsCapWarning())
 	}
 
 	type repoState struct {
@@ -87,6 +94,8 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 		prCommitSHAs map[string]struct{}
 		hasCommits   bool
 	}
+
+	warnedPRCommits := make(map[string]struct{})
 
 	repos := make(map[string]*repoState)
 	ensureRepo := func(nameWithOwner, repoURL string, isPrivate bool) *repoState {
@@ -122,6 +131,13 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 		rs := ensureRepo(repoName, repoURL, isPrivate)
 		if rs == nil {
 			return
+		}
+		if pr.Commits.TotalCount > maxPRCommitNodes {
+			key := fmt.Sprintf("%s#%d", repoName, pr.Number)
+			if _, seen := warnedPRCommits[key]; !seen {
+				warnedPRCommits[key] = struct{}{}
+				addWarning(prCommitsCapWarning(repoName, pr.Number, pr.Commits.TotalCount))
+			}
 		}
 		mpr := convertPR(pr, full)
 		rs.prByNum[mpr.Number] = mpr
@@ -225,16 +241,22 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 			}
 
 			if state.hasCommits {
-				commits, err := c.fetchDirectCommits(repoName, login, opts.From, opts.To, state.prCommitSHAs, state.prByNum)
+				commits, commitsCapped, err := c.fetchDirectCommits(repoName, login, opts.From, opts.To, state.prCommitSHAs, state.prByNum)
 				if err != nil {
 					addWarning(fmt.Sprintf("%s: fetch direct commits: %v", repoName, err))
+				}
+				if commitsCapped {
+					addWarning(directCommitsCapWarning(repoName))
 				}
 				state.activity.DirectCommits = commits
 			}
 
-			releases, err := c.fetchReleases(repoName, opts.From, opts.To)
+			releases, releasesCapped, err := c.fetchReleases(repoName, opts.From, opts.To)
 			if err != nil {
 				addWarning(fmt.Sprintf("%s: fetch releases: %v", repoName, err))
+			}
+			if releasesCapped {
+				addWarning(releasesCapWarning(repoName))
 			}
 			state.activity.Releases = releases
 		}(name, rs)
@@ -283,12 +305,13 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 	sort.Strings(warnings)
 
 	recap := &model.Recap{
-		User:     login,
-		From:     opts.From,
-		To:       opts.To,
-		Timezone: opts.Timezone,
-		Repos:    resultRepos,
-		Warnings: warnings,
+		SchemaVersion: model.SchemaVersion,
+		User:          login,
+		From:          opts.From,
+		To:            opts.To,
+		Timezone:      opts.Timezone,
+		Repos:         resultRepos,
+		Warnings:      warnings,
 	}
 	recap.ComputeSummary()
 	return recap, nil

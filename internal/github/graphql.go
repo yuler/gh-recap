@@ -204,7 +204,7 @@ query($q: String!, $after: String, $includeFiles: Boolean!, $full: Boolean!) {
 
 const maxMergedPRPages = 10
 
-func (c *Collector) fetchMergedPRs(login string, from, to time.Time, includeFiles, full, publicOnly bool) ([]gqlSearchPR, error) {
+func (c *Collector) fetchMergedPRs(login string, from, to time.Time, includeFiles, full, publicOnly bool) ([]gqlSearchPR, bool, error) {
 	q := fmt.Sprintf("is:pr author:%s merged:%s..%s",
 		login,
 		from.UTC().Format(time.RFC3339),
@@ -215,8 +215,9 @@ func (c *Collector) fetchMergedPRs(login string, from, to time.Time, includeFile
 	}
 
 	var (
-		out   []gqlSearchPR
-		after *string
+		out    []gqlSearchPR
+		after  *string
+		capped bool
 	)
 	for page := 0; page < maxMergedPRPages; page++ {
 		vars := map[string]interface{}{
@@ -235,7 +236,7 @@ func (c *Collector) fetchMergedPRs(login string, from, to time.Time, includeFile
 			} `json:"search"`
 		}
 		if err := c.gql.Do(mergedPRsSearchQuery, vars, &resp); err != nil {
-			return out, err
+			return out, capped, err
 		}
 		for _, n := range resp.Search.Nodes {
 			if n.Number > 0 && n.Repository.NameWithOwner != "" {
@@ -245,8 +246,12 @@ func (c *Collector) fetchMergedPRs(login string, from, to time.Time, includeFile
 		if !resp.Search.PageInfo.HasNextPage || resp.Search.PageInfo.EndCursor == "" {
 			break
 		}
+		if page == maxMergedPRPages-1 {
+			capped = true
+			break
+		}
 		cursor := resp.Search.PageInfo.EndCursor
 		after = &cursor
 	}
-	return out, nil
+	return out, capped, nil
 }

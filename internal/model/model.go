@@ -2,15 +2,20 @@ package model
 
 import "time"
 
+// SchemaVersion is the current --json contract version. Bump only on breaking
+// JSON changes; Agents should read this field before relying on new shapes.
+const SchemaVersion = 1
+
 // Recap is the top-level structured output of gh-recap.
 type Recap struct {
-	User     string         `json:"user"`
-	From     time.Time      `json:"from"`
-	To       time.Time      `json:"to"`
-	Timezone string         `json:"timezone"`
-	Summary  Summary        `json:"summary"`
-	Repos    []RepoActivity `json:"repos"`
-	Warnings []string       `json:"warnings,omitempty"`
+	SchemaVersion int            `json:"schema_version"`
+	User          string         `json:"user"`
+	From          time.Time      `json:"from"`
+	To            time.Time      `json:"to"`
+	Timezone      string         `json:"timezone"`
+	Summary       Summary        `json:"summary"`
+	Repos         []RepoActivity `json:"repos"`
+	Warnings      []string       `json:"warnings,omitempty"`
 }
 
 // Summary holds aggregate counters across all repositories.

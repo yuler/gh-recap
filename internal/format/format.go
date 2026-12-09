@@ -80,6 +80,7 @@ func buildMarkdown(r *model.Recap, opts Options) string {
 
 	if len(r.Repos) == 0 {
 		b.WriteString("_No GitHub activity found in this time range._\n")
+		writeWarningsFooter(&b, r.Warnings)
 		return b.String()
 	}
 
@@ -148,7 +149,18 @@ func buildMarkdown(r *model.Recap, opts Options) string {
 		b.WriteString("<!-- vim: set foldmethod=marker foldlevel=0 nolinebreak: -->\n")
 	}
 
+	writeWarningsFooter(&b, r.Warnings)
 	return b.String()
+}
+
+func writeWarningsFooter(b *strings.Builder, warnings []string) {
+	if len(warnings) == 0 {
+		return
+	}
+	b.WriteString("\n> warnings:\n")
+	for _, w := range warnings {
+		fmt.Fprintf(b, "> - %s\n", w)
+	}
 }
 
 // writePR formats a single Pull Request and reports whether foldable detail
