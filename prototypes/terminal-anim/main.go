@@ -117,11 +117,23 @@ func draw(tl timeline, v variant, t time.Duration, frame int, paused bool) {
 
 	var lines []string
 	lines = append(lines, dim("$ gh recap --poster --style receipt,code,terminal --theme light"))
-	lines = append(lines, st.Above...)
+	// animation on top at a fixed height, messages pile up underneath
 	if st.Done {
+		lines = append(lines, st.Above...)
 		lines = append(lines, "$ "+boolStr(frame/6%2 == 0, "█", " "))
 	} else {
-		lines = append(lines, v.render(st, w)...)
+		art := v.render(st, w)
+		lines = append(lines, "")
+		for i := len(art); i < 9; i++ {
+			lines = append(lines, "")
+		}
+		for _, l := range art {
+			lines = append(lines, "  "+l)
+		}
+		if len(st.Above) > 0 {
+			lines = append(lines, "")
+			lines = append(lines, st.Above...)
+		}
 	}
 
 	var b strings.Builder
