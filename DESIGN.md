@@ -51,7 +51,7 @@ gh-recap/
 │   ├── github/           # GraphQL & REST collectors, pagination, dedup & filtering
 │   ├── model/            # Normalized activity structs
 │   ├── poster/           # Pure-Go SVG poster styles (code, receipt, terminal) & PNG export
-│   ├── ui/               # Interactive TTY spinner
+│   ├── ui/               # Interactive TTY animation (fetch + poster scenes)
 │   └── window/           # Time-window resolution
 ├── skills/
 │   └── gh-recap/

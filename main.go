@@ -149,10 +149,14 @@ func run(args []string) error {
 	if err := deps.RequireGH(); err != nil {
 		return err
 	}
-	recap, err := collectRecap(winOpts, ghOpts, cfg.Timezone)
+	anim := ui.NewAnim()
+	anim.Start()
+	defer anim.Stop()
+	recap, err := collectRecap(winOpts, ghOpts, cfg.Timezone, anim)
 	if err != nil {
 		return err
 	}
+	anim.Stop()
 
 	if asJSON {
 		return format.JSON(os.Stdout, recap)
@@ -160,7 +164,9 @@ func run(args []string) error {
 	return format.Pretty(os.Stdout, recap, format.Options{Full: ghOpts.Full})
 }
 
-func collectRecap(winOpts window.Options, ghOpts github.Options, timezone string) (*model.Recap, error) {
+// collectRecap fetches the recap, feeding progress and warnings to anim.
+// The caller owns anim's Start/Stop so it can keep animating afterwards.
+func collectRecap(winOpts window.Options, ghOpts github.Options, timezone string, anim *ui.Anim) (*model.Recap, error) {
 	loc, tzName, err := config.LoadLocation(timezone)
 	if err != nil {
 		return nil, err
@@ -178,9 +184,7 @@ func collectRecap(winOpts window.Options, ghOpts github.Options, timezone string
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	spin := ui.NewSpinner("Fetching activity")
-	spin.Start()
-	defer spin.Stop()
+	ghOpts.Progress = anim.FetchProgress
 
 	collector, err := github.NewCollector()
 	if err != nil {
@@ -191,10 +195,9 @@ func collectRecap(winOpts window.Options, ghOpts github.Options, timezone string
 	if err != nil {
 		return nil, err
 	}
-	spin.Stop()
 
 	for _, w := range recap.Warnings {
-		fmt.Fprintf(os.Stderr, "gh-recap: warning: %s\n", w)
+		anim.Println(os.Stderr, "gh-recap: warning: "+w)
 	}
 	return recap, nil
 }
@@ -240,6 +243,10 @@ func runPoster(o posterRunOpts) error {
 		}
 	}
 
+	anim := ui.NewAnim()
+	anim.Start()
+	defer anim.Stop()
+
 	opts := poster.Options{Title: strings.TrimSpace(o.posterTitle), Short: o.short}
 	var recap *model.Recap
 	defaultOutName := fmt.Sprintf("gh-recap-poster-%s.%s", time.Now().Format("2006-01-02"), fmtKind)
@@ -254,7 +261,7 @@ func runPoster(o posterRunOpts) error {
 		}
 		opts.Command = poster.InputCommand(o.posterInput)
 	} else {
-		if recap, err = collectRecap(o.winOpts, o.ghOpts, o.timezone); err != nil {
+		if recap, err = collectRecap(o.winOpts, o.ghOpts, o.timezone, anim); err != nil {
 			return err
 		}
 		opts.Command = poster.Command(poster.CommandFlags{
@@ -272,8 +279,11 @@ func runPoster(o posterRunOpts) error {
 		}
 	}
 
+	total, n := len(styles)*len(themes), 0
 	for _, style := range styles {
 		for _, theme := range themes {
+			n++
+			anim.Printing(n, total, fmt.Sprintf("%s · %s", style, theme))
 			outPath, err := poster.OutputPathFor(o.outDir, defaultOutName, style, theme, many)
 			if err != nil {
 				return err
@@ -284,7 +294,7 @@ func runPoster(o posterRunOpts) error {
 				return err
 			}
 			if outPath != "-" {
-				ui.PosterSaved(os.Stdout, outPath, string(style), string(theme), string(fmtKind))
+				anim.Println(os.Stdout, ui.PosterSavedLine(outPath, string(style), string(theme), string(fmtKind)))
 			}
 		}
 	}
