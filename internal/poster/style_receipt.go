@@ -24,7 +24,7 @@ const (
 	rctZig    = 8.0
 )
 
-var receiptKind = map[string]string{"pr": "PR", "rel": "RELEASE", "commit": "COMMIT", "review": "REVIEW", "issue": "ISSUE"}
+var receiptKind = map[string]string{"pr": "PR", "commit": "COMMIT", "review": "REVIEW", "issue": "ISSUE"}
 
 func renderReceipt(v view, p palette, o Options) []byte {
 	s := &svg{}
@@ -82,6 +82,9 @@ func renderReceipt(v view, p palette, o Options) []byte {
 			s.text(rctLeft, baseline(y, rctSmallH, rctSmall), rctSmall, "", "", dim("… +"+strconv.Itoa(r.more)+" more items"))
 			y += rctSmallH
 		}
+		if len(r.releases) > 0 {
+			y = receiptReleases(s, p, r.releases, y)
+		}
 		y += 8
 	}
 	if v.moreRepos > 0 {
@@ -127,10 +130,7 @@ func renderReceipt(v view, p palette, o Options) []byte {
 // receiptItem draws a two-line item (title + kind/state) with the diff "price".
 func receiptItem(s *svg, p palette, it item, top float64) float64 {
 	head := "#" + strconv.Itoa(it.no) + " " + it.title
-	switch it.kind {
-	case "rel":
-		head = it.tag
-	case "commit":
+	if it.kind == "commit" {
 		head = it.sha + " " + it.title
 	}
 	meta := receiptKind[it.kind]
@@ -152,6 +152,29 @@ func receiptItem(s *svg, p palette, it item, top float64) float64 {
 	s.text(rctRight, base, 12, "end", `font-weight="600"`, span{text: price, fill: p.rInk})
 	s.text(rctLeft, baseline(y+rctLineH, rctLineH, rctSize), 10.5, "", `letter-spacing="0.42"`, span{text: fit(meta, rctCells(10.5, 0.42, 0)), fill: p.rDim})
 	return top + 4 + 2*rctLineH + 4
+}
+
+// receiptReleases draws a compact single-line release footer at the bottom of a repo.
+func receiptReleases(s *svg, p palette, rels []string, top float64) float64 {
+	y := top + 4
+	base := baseline(y, rctLineH, rctSize)
+	label := releaseLabel(len(rels))
+	labelW := float64(len(label)) * (10.5*cellW + 0.42)
+	tagX := rctLeft + labelW + 10
+	count := "×" + strconv.Itoa(len(rels))
+	reserve := textW(count, 12) + 14
+	avail := rctRight - reserve - tagX
+	maxCells := int(avail / (rctSize * cellW))
+	shown, hidden := fitReleaseTags(rels, maxCells, 0)
+
+	s.text(rctLeft, base, 10.5, "", `letter-spacing="0.42"`, span{text: label, fill: p.rDim})
+	spans := []span{{text: strings.Join(shown, ", "), fill: p.rInk}}
+	if hidden > 0 {
+		spans = append(spans, span{text: ", +" + strconv.Itoa(hidden), fill: p.rDim})
+	}
+	s.text(tagX, base, rctSize, "", "", spans...)
+	s.text(rctRight, base, 12, "end", `font-weight="600"`, span{text: count, fill: p.rInk})
+	return top + 4 + rctLineH + 4
 }
 
 // rctCells is how many monospace cells fit in the paper, after reserve px on the right.

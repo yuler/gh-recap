@@ -65,14 +65,17 @@ func TestShortTruncation(t *testing.T) {
 	if len(v.repos) != 6 || v.moreRepos != len(r.Repos)-6 {
 		t.Fatalf("short view: %d repos, +%d more; want 6, +%d", len(v.repos), v.moreRepos, len(r.Repos)-6)
 	}
-	// airvoice: 11 PRs + 1 aggregated releases row + 1 issue = 13 items
-	if got := len(v.repos[0].items); got != 4 || v.repos[0].more != 9 {
-		t.Fatalf("airvoice: %d items, +%d more; want 4, +9", got, v.repos[0].more)
+	// airvoice: 11 PRs + 1 issue = 12 items (releases render in a dedicated footer row)
+	if got := len(v.repos[0].items); got != 4 || v.repos[0].more != 8 {
+		t.Fatalf("airvoice: %d items, +%d more; want 4, +8", got, v.repos[0].more)
+	}
+	if len(v.repos[0].releases) == 0 {
+		t.Fatal("airvoice: releases should not be dropped by --short")
 	}
 	wants := map[Style][]string{
-		StyleCode:     {"// +9 more items", "// +7 more repositories"},
-		StyleReceipt:  {"… +9 more items", "+7 more repositories"},
-		StyleTerminal: {"… +9 more items", "+7 more repositories", "└─"},
+		StyleCode:     {"// +8 more items", "// +7 more repositories", ">releases<"},
+		StyleReceipt:  {"… +8 more items", "+7 more repositories", "RELEASES"},
+		StyleTerminal: {"… +8 more items", "+7 more repositories", "RELEASES", "└─"},
 	}
 	for st, want := range wants {
 		svg := string(Render(r, Options{Style: st, Theme: ThemeLight, Short: true}))
@@ -119,6 +122,102 @@ func TestWiderPostersShowMoreOfTheTitle(t *testing.T) {
 	receipt := Render(r, Options{Style: StyleReceipt, Theme: ThemeLight})
 	if !bytes.Contains(receipt, []byte("+1,200 −34")) {
 		t.Fatal("receipt diff + and − should share one line")
+	}
+}
+
+func TestReleaseSingleLineStyles(t *testing.T) {
+	// Single release: singular label, placed after PR/commit/issue at repo bottom.
+	singleRaw := []byte(`{"user":"yuler","repos":[{"repo":"acme/one","pull_requests":[{"number":1,"title":"feat","state":"MERGED","additions":5,"deletions":1}],"issues":[{"number":2,"title":"bug","state":"OPEN"}],"releases":[{"tag_name":"v1.0.0"}]}]}`)
+	single, err := ParseRecapJSON(singleRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range allStyles {
+		svg := string(Render(single, Options{Style: st, Theme: ThemeLight}))
+		if err := validateXML([]byte(svg)); err != nil {
+			t.Fatalf("%s single: invalid XML: %v", st, err)
+		}
+		issueIdx := strings.Index(svg, "bug")
+		relIdx := strings.Index(svg, "v1.0.0")
+		if issueIdx < 0 || relIdx < 0 || relIdx < issueIdx {
+			t.Errorf("%s single: release should appear after issue at repo bottom", st)
+		}
+		switch st {
+		case StyleReceipt:
+			body, _, _ := strings.Cut(svg, "TOTAL DIFF")
+			if !strings.Contains(body, `letter-spacing="0.42"><tspan`) || !strings.Contains(body, ">RELEASE<") {
+				t.Errorf("%s single: want singular RELEASE label", st)
+			}
+			if !strings.Contains(body, "×1") {
+				t.Errorf("%s single: want ×1 count", st)
+			}
+		case StyleTerminal:
+			if !strings.Contains(svg, ">RELEASE<") || strings.Contains(svg, ">RELEASES<") {
+				t.Errorf("%s single: want singular RELEASE label", st)
+			}
+			if !strings.Contains(svg, "×1") {
+				t.Errorf("%s single: want ×1 count", st)
+			}
+		case StyleCode:
+			_, reposPart, _ := strings.Cut(svg, "acme/one")
+			if !strings.Contains(reposPart, ">release<") || strings.Contains(reposPart, ">releases<") {
+				t.Errorf("%s single: want singular release() call", st)
+			}
+		}
+	}
+
+	// Many releases: plural label, newest-first tags with +N overflow and total count.
+	var rels []string
+	for i := 19; i >= 0; i-- {
+		rels = append(rels, fmt.Sprintf(`{"tag_name":"v1.1.%d"}`, i))
+	}
+	manyRaw := []byte(fmt.Sprintf(`{"user":"yuler","repos":[{"repo":"acme/many","pull_requests":[{"number":9,"title":"ship","state":"MERGED","additions":10,"deletions":2}],"releases":[%s]}]}`, strings.Join(rels, ",")))
+	many, err := ParseRecapJSON(manyRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range allStyles {
+		svg := string(Render(many, Options{Style: st, Theme: ThemeDark}))
+		if err := validateXML([]byte(svg)); err != nil {
+			t.Fatalf("%s many: invalid XML: %v", st, err)
+		}
+		if !strings.Contains(svg, "v1.1.19") {
+			t.Errorf("%s many: missing newest tag v1.1.19", st)
+		}
+		if !strings.Contains(svg, "+") {
+			t.Errorf("%s many: expected +N overflow", st)
+		}
+		switch st {
+		case StyleReceipt, StyleTerminal:
+			if !strings.Contains(svg, ">RELEASES<") {
+				t.Errorf("%s many: want plural RELEASES label", st)
+			}
+			if !strings.Contains(svg, "×20") {
+				t.Errorf("%s many: want ×20 count", st)
+			}
+		case StyleCode:
+			if !strings.Contains(svg, "releases") || !strings.Contains(svg, "// 20") {
+				t.Errorf("%s many: want releases(...) // 20", st)
+			}
+		}
+	}
+}
+
+func TestFitReleaseTags(t *testing.T) {
+	tags := []string{"v1.1.9", "v1.1.8", "v1.1.7", "v1.1.6", "v1.1.5"}
+	shown, hidden := fitReleaseTags(tags, 60, 0)
+	if hidden != 0 || len(shown) != 5 {
+		t.Fatalf("fit all: shown=%v hidden=%d", shown, hidden)
+	}
+	shown, hidden = fitReleaseTags(tags, 20, 0)
+	// "v1.1.9, v1.1.8, +3" = 6 + 2 + 6 + 2 + 2 = 18 <= 20
+	if hidden != 3 || len(shown) != 2 || shown[0] != "v1.1.9" || shown[1] != "v1.1.8" {
+		t.Fatalf("overflow: shown=%v hidden=%d", shown, hidden)
+	}
+	shown, hidden = fitReleaseTags(tags, 24, 2)
+	// `"v1.1.9", "+4"` = 8 + 2 + 4 = 14 <= 24; 2 tags `"v1.1.9", "v1.1.8", "+3"` = 8+2+8+2+4 = 24 <= 24
+	if hidden != 3 || len(shown) != 2 {
+		t.Fatalf("quoted overflow: shown=%v hidden=%d", shown, hidden)
 	}
 }
 

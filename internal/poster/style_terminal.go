@@ -2,6 +2,7 @@ package poster
 
 import (
 	"strconv"
+	"strings"
 )
 
 // Terminal style (screens.js termPoster): the output of one `gh recap` run.
@@ -69,16 +70,24 @@ func renderTerminal(v view, p palette, o Options) []byte {
 			s.text(termX, baseline(top+termRepoTop, termLineH, termSize), termSize, "", "", fitSpans(head, termMaxCell)...)
 		}})
 		for x, it := range r.items {
-			last := x == len(r.items)-1 && r.more == 0
+			last := x == len(r.items)-1 && r.more == 0 && len(r.releases) == 0
 			rows = append(rows, termRow{termLineH, func(s *svg, top float64) { termItem(s, p, it, last, top) }})
 		}
 		if r.more > 0 {
 			more := "… +" + strconv.Itoa(r.more) + " more items"
+			tree := "└─"
+			if len(r.releases) > 0 {
+				tree = "├─"
+			}
 			rows = append(rows, termRow{termLineH, func(s *svg, top float64) {
 				y := baseline(top, termLineH, termSize)
-				s.text(termTreeX, y, termSize, "", "", dim("└─"))
+				s.text(termTreeX, y, termSize, "", "", dim(tree))
 				s.text(termBadgeX, y, termSize, "", "", dim(more))
 			}})
+		}
+		if len(r.releases) > 0 {
+			rels := r.releases
+			rows = append(rows, termRow{termLineH, func(s *svg, top float64) { termReleases(s, p, rels, top) }})
 		}
 	}
 	if v.moreRepos > 0 {
@@ -140,15 +149,38 @@ func termItem(s *svg, p palette, it item, last bool, top float64) {
 		s.text(termRight, y, termSize, "end", "", right...)
 	}
 	title := it.title
-	if it.kind == "rel" {
-		title = it.tag
-	}
 	titleW := termRight - termTitleX - 8 - float64(rightCells)*termSize*cellW
 	maxTitle := int(titleW / (termSize * cellW))
 	if cells(title) > maxTitle {
 		maxTitle-- // emoji glyphs run slightly wider than two cells; keep a gap before the diff column
 	}
 	s.text(termTitleX, y, termSize, "", "", span{text: fit(title, maxTitle), fill: p.fg})
+}
+
+// termReleases draws the single-line release footer at the bottom of a repo tree.
+func termReleases(s *svg, p palette, rels []string, top float64) {
+	y := baseline(top, termLineH, termSize)
+	s.text(termTreeX, y, termSize, "", "", span{text: "└─", fill: p.dim})
+
+	label := releaseLabel(len(rels))
+	bw := 12 + textW(label, termBadgeSz)
+	bt := top + (termLineH-termBadgeH)/2
+	s.rect(termBadgeX, bt, bw, termBadgeH, 3, p.purple, "")
+	s.text(termBadgeX+6, baseline(bt, termBadgeH, termBadgeSz), termBadgeSz, "", `font-weight="700"`, span{text: label, fill: p.bg})
+
+	count := "×" + strconv.Itoa(len(rels))
+	s.text(termRight, y, termSize, "end", "", span{text: count, fill: p.purple})
+
+	tagX := termBadgeX + bw + 10
+	avail := termRight - tagX - 12 - textW(count, termSize)
+	maxCells := int(avail / (termSize * cellW))
+	shown, hidden := fitReleaseTags(rels, maxCells, 0)
+
+	spans := []span{{text: strings.Join(shown, ", "), fill: p.fg}}
+	if hidden > 0 {
+		spans = append(spans, span{text: ", +" + strconv.Itoa(hidden), fill: p.dim})
+	}
+	s.text(tagX, y, termSize, "", "", spans...)
 }
 
 func termBadge(p palette, it item) (string, string) {
@@ -163,8 +195,6 @@ func termBadge(p palette, it item) (string, string) {
 			return it.state, p.red
 		}
 		return it.state, p.dim
-	case "rel":
-		return "RELEASE", p.purple
 	case "review":
 		return "REVIEW", p.green
 	default:
