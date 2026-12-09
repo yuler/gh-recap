@@ -27,6 +27,8 @@ type Options struct {
 	Full bool
 	// PublicOnly drops private repositories. The default reads public and private.
 	PublicOnly bool
+	// Progress, when set, receives stage updates while Collect runs.
+	Progress func(Progress)
 }
 
 // Collector gathers and normalizes GitHub activities via GraphQL and REST.
@@ -50,6 +52,8 @@ func NewCollector() (*Collector, error) {
 
 // Collect fetches, deduplicates, and groups all GitHub activities in the window.
 func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, error) {
+	progress := newProgress(opts.Progress)
+	progress.emit(Progress{Stage: StageUser})
 	login := strings.TrimSpace(opts.User)
 	if login == "" || login == "@me" {
 		var err error
@@ -59,8 +63,11 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 		}
 	}
 
+	progress.emit(Progress{Stage: StageUser, Done: true, Detail: login})
+
 	full := opts.Full || opts.IncludeFiles
 
+	progress.emit(Progress{Stage: StageContributions})
 	contrib, err := c.fetchContributions(login, opts.From, opts.To, opts.IncludeFiles, full)
 	if err != nil {
 		return nil, fmt.Errorf("fetch contributions: %w", err)
@@ -78,14 +85,6 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 
 	for _, w := range contributionCapWarnings(contrib) {
 		addWarning(w)
-	}
-
-	mergedPRs, mergedCapped, err := c.fetchMergedPRs(login, opts.From, opts.To, opts.IncludeFiles, full, opts.PublicOnly)
-	if err != nil {
-		addWarning(fmt.Sprintf("fetch merged PRs: %v", err))
-	}
-	if mergedCapped {
-		addWarning(mergedPRsCapWarning())
 	}
 
 	type repoState struct {
@@ -119,10 +118,12 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 	}
 
 	// 1. Repositories with commits
+	commitTotal := 0
 	for _, item := range contrib.CommitContributionsByRepository {
 		rs := ensureRepo(item.Repository.NameWithOwner, item.Repository.URL, item.Repository.IsPrivate)
 		if rs != nil && item.Contributions.TotalCount > 0 {
 			rs.hasCommits = true
+			commitTotal += item.Contributions.TotalCount
 		}
 	}
 
@@ -163,15 +164,6 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 			}
 			addPR(item.Repository.NameWithOwner, item.Repository.URL, item.Repository.IsPrivate, node.PullRequest)
 		}
-	}
-
-	// 3. Merged PRs in window (catches PRs opened earlier and merged today)
-	for _, pr := range mergedPRs {
-		mpr := convertPR(pr.gqlPullRequest, full)
-		if !prInWindow(mpr, opts.From, opts.To) {
-			continue
-		}
-		addPR(pr.Repository.NameWithOwner, pr.Repository.URL, pr.Repository.IsPrivate, pr.gqlPullRequest)
 	}
 
 	// 4. PR Reviews (keep all reviews submitted by the user, including reviews of bot PRs)
@@ -225,9 +217,51 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 		}
 	}
 
+	if opts.Progress != nil {
+		var nPR, nReview, nIssue int
+		for _, rs := range repos {
+			nPR += len(rs.prByNum)
+			nReview += len(rs.activity.Reviews)
+			nIssue += len(rs.activity.Issues)
+		}
+		progress.emit(Progress{Stage: StageContributions, Done: true, Detail: countLabel(
+			count{commitTotal, "commit"}, count{nPR, "PR"}, count{nReview, "review"}, count{nIssue, "issue"},
+		)})
+	}
+
+	// Merged PRs in window (catches PRs opened earlier and merged today).
+	// Runs after the contribution steps so the log reads in order; addPR
+	// overwrites by PR number, so the merge order matches the old flow.
+	progress.emit(Progress{Stage: StageMergedPRs})
+	mergedPRs, mergedCapped, err := c.fetchMergedPRs(login, opts.From, opts.To, opts.IncludeFiles, full, opts.PublicOnly)
+	if err != nil {
+		addWarning(fmt.Sprintf("fetch merged PRs: %v", err))
+	}
+	if mergedCapped {
+		addWarning(mergedPRsCapWarning())
+	}
+	mergedInWindow := 0
+	for _, pr := range mergedPRs {
+		mpr := convertPR(pr.gqlPullRequest, full)
+		if !prInWindow(mpr, opts.From, opts.To) {
+			continue
+		}
+		if allowRepo(pr.Repository.IsPrivate, opts.PublicOnly) && matchesFilter(pr.Repository.NameWithOwner, opts.Org, opts.Repo) {
+			mergedInWindow++
+		}
+		addPR(pr.Repository.NameWithOwner, pr.Repository.URL, pr.Repository.IsPrivate, pr.gqlPullRequest)
+	}
+
+	progress.emit(Progress{Stage: StageMergedPRs, Done: true, Detail: countLabel(count{mergedInWindow, "PR"})})
+
 	// 6. Concurrent per-repo enrichment: direct commits (deduplicated) + releases
-	var wg sync.WaitGroup
+	var (
+		wg        sync.WaitGroup
+		doneMu    sync.Mutex
+		completed int
+	)
 	sem := make(chan struct{}, 6)
+	progress.emit(Progress{Stage: StageRepos, Total: len(repos)})
 
 	for name, rs := range repos {
 		wg.Add(1)
@@ -259,6 +293,22 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 				addWarning(releasesCapWarning(repoName))
 			}
 			state.activity.Releases = releases
+
+			doneMu.Lock()
+			completed++
+			n := completed
+			doneMu.Unlock()
+			progress.emit(Progress{
+				Stage: StageRepos, Done: true, Repo: repoName, Private: state.activity.IsPrivate,
+				Completed: n, Total: len(repos),
+				Detail: countLabel(
+					count{len(state.prByNum), "PR"},
+					count{len(state.activity.DirectCommits), "commit"},
+					count{len(state.activity.Reviews), "review"},
+					count{len(state.activity.Issues), "issue"},
+					count{len(releases), "release"},
+				),
+			})
 		}(name, rs)
 	}
 	wg.Wait()

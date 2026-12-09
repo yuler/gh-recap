@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/cli/go-gh/v2/pkg/term"
 )
@@ -36,6 +37,13 @@ func PosterSaved(w io.Writer, path, style, theme, format string) {
 	}
 	color := w == os.Stdout && term.FromEnv().IsColorEnabled()
 	fmt.Fprint(w, FormatPosterSaved(path, style, theme, format, color))
+}
+
+// PosterSavedLine is the success notice without its newline, colored when
+// stdout is a color terminal.
+func PosterSavedLine(path, style, theme, format string) string {
+	color := term.FromEnv().IsColorEnabled()
+	return strings.TrimSuffix(FormatPosterSaved(path, style, theme, format, color), "\n")
 }
 
 // FormatPosterSaved builds the success line. style and theme stay in the tip even
