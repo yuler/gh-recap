@@ -130,15 +130,9 @@ func buildMarkdown(r *model.Recap, opts Options) string {
 			b.WriteString("\n")
 		}
 
-		if len(repo.Releases) > 0 {
+		if n := len(repo.Releases); n > 0 {
 			b.WriteString("### Releases\n\n")
-			for _, rel := range repo.Releases {
-				label := rel.TagName
-				if rel.Name != "" && rel.Name != rel.TagName {
-					label = fmt.Sprintf("%s — %s", rel.TagName, rel.Name)
-				}
-				fmt.Fprintf(&b, "- [%s](%s)\n", label, rel.URL)
-			}
+			b.WriteString(formatReleases(repo.Releases))
 			b.WriteString("\n")
 		}
 	}
@@ -151,6 +145,26 @@ func buildMarkdown(r *model.Recap, opts Options) string {
 
 	writeWarningsFooter(&b, r.Warnings)
 	return b.String()
+}
+
+// formatReleases collapses a repo's releases into one Markdown bullet.
+// Releases are expected newest-first (collector sort). A single release keeps
+// the old one-line link; multiple become "N releases (oldest … newest)".
+func formatReleases(rels []model.Release) string {
+	if len(rels) == 0 {
+		return ""
+	}
+	if len(rels) == 1 {
+		rel := rels[0]
+		label := rel.TagName
+		if rel.Name != "" && rel.Name != rel.TagName {
+			label = fmt.Sprintf("%s — %s", rel.TagName, rel.Name)
+		}
+		return fmt.Sprintf("- [%s](%s)\n", label, rel.URL)
+	}
+	newest, oldest := rels[0], rels[len(rels)-1]
+	return fmt.Sprintf("- **%d** releases ([%s](%s) … [%s](%s))\n",
+		len(rels), oldest.TagName, oldest.URL, newest.TagName, newest.URL)
 }
 
 func writeWarningsFooter(b *strings.Builder, warnings []string) {

@@ -63,6 +63,7 @@ func run(args []string) error {
 	fs.BoolVarP(&asJSON, "json", "j", false, "Output structured JSON instead of Markdown")
 	fs.BoolVarP(&ghOpts.Full, "full", "f", false, "Include PR bodies, commit lists, and richer detail (default is simple)")
 	fs.BoolVar(&ghOpts.IncludeFiles, "include-files", false, "Include changed file paths on Pull Requests (implies --full)")
+	fs.BoolVar(&ghOpts.IgnoreBotReleases, "ignore-bot-releases", false, "Exclude bot-authored releases (default includes them)")
 
 	fs.BoolVar(&asPoster, "poster", false, "Generate a shareable poster image (SVG/PNG)")
 	fs.StringSliceVar(&posterStyles, "poster-style", []string{string(poster.StyleReceipt)}, "Poster styles, comma-separated or repeated: code, receipt, terminal, or all")
@@ -320,6 +321,9 @@ func applyConfig(fs *pflag.FlagSet, cfg config.File, ghOpts *github.Options, sty
 	}
 	if !fs.Changed("include-files") {
 		ghOpts.IncludeFiles = cfg.IncludeFiles
+	}
+	if !fs.Changed("ignore-bot-releases") {
+		ghOpts.IgnoreBotReleases = cfg.IgnoreBotReleases
 	}
 	if !fs.Changed("poster-style") && strings.TrimSpace(cfg.Poster.Style) != "" {
 		if _, err := poster.ParseStyles([]string{cfg.Poster.Style}); err != nil {

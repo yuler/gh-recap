@@ -79,7 +79,7 @@ gh recap --org my-org --repo owner/name --user octocat
 | Reviews | 窗口内你提交的评审 |
 | Issues | 仅窗口内**创建**的 Issue —— 不含评论、关闭或指派 |
 | Direct commits | 已发现仓库上、作者为你的 commit，并去掉已归入捕获 PR 的 SHA |
-| Releases | 仅针对已通过 commits / PRs / reviews / issues 发现的仓库；发布者**不**按 `@me` 过滤（只排除 bot）。若某天只有 release、该仓库没有其它活动，可能漏掉 |
+| Releases | 仅针对已通过 commits / PRs / reviews / issues 发现的仓库；发布者**不**按 `@me` 过滤，bot 发布的 release（如 `github-actions[bot]`）默认包含。加 `--ignore-bot-releases` 可排除。若某天只有 release、该仓库没有其它活动，可能漏掉 |
 
 ### 硬上限
 

@@ -110,6 +110,48 @@ func TestMarkdownSimpleAndFull(t *testing.T) {
 	}
 }
 
+func TestMarkdownAggregatesReleases(t *testing.T) {
+	recap := &model.Recap{
+		User: "yuler",
+		Repos: []model.RepoActivity{
+			{
+				NameWithOwner: "yuler/airvoice",
+				URL:           "https://github.com/yuler/airvoice",
+				Releases: []model.Release{
+					{TagName: "v0.6.22", URL: "https://github.com/yuler/airvoice/releases/tag/v0.6.22"},
+					{TagName: "v0.6.21", URL: "https://github.com/yuler/airvoice/releases/tag/v0.6.21"},
+					{TagName: "v0.6.16", URL: "https://github.com/yuler/airvoice/releases/tag/v0.6.16"},
+				},
+			},
+			{
+				NameWithOwner: "yuler/solo",
+				URL:           "https://github.com/yuler/solo",
+				Releases: []model.Release{
+					{TagName: "v1.0.0", Name: "First", URL: "https://github.com/yuler/solo/releases/tag/v1.0.0"},
+				},
+			},
+		},
+	}
+	recap.ComputeSummary()
+
+	var buf bytes.Buffer
+	if err := Markdown(&buf, recap, Options{}); err != nil {
+		t.Fatalf("Markdown failed: %v", err)
+	}
+	out := buf.String()
+	wantAgg := "- **3** releases ([v0.6.16](https://github.com/yuler/airvoice/releases/tag/v0.6.16) … [v0.6.22](https://github.com/yuler/airvoice/releases/tag/v0.6.22))\n"
+	if !strings.Contains(out, wantAgg) {
+		t.Errorf("missing aggregated releases line %q:\n%s", wantAgg, out)
+	}
+	if strings.Contains(out, "- [v0.6.21]") {
+		t.Fatalf("aggregated section should not list middle tags:\n%s", out)
+	}
+	wantOne := "- [v1.0.0 — First](https://github.com/yuler/solo/releases/tag/v1.0.0)\n"
+	if !strings.Contains(out, wantOne) {
+		t.Errorf("single release should stay as one link %q:\n%s", wantOne, out)
+	}
+}
+
 func TestMarkdownWarningsFooter(t *testing.T) {
 	recap := &model.Recap{
 		User:     "yuler",

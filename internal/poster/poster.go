@@ -218,8 +218,12 @@ func repoItems(repo model.RepoActivity) []item {
 	for _, pr := range repo.PullRequests {
 		out = append(out, item{kind: "pr", no: pr.Number, state: strings.ToUpper(pr.State), title: oneLine(pr.Title), add: pr.Additions, del: pr.Deletions, hasDiff: true})
 	}
-	for _, rel := range repo.Releases {
-		out = append(out, item{kind: "rel", tag: rel.TagName})
+	if n := len(repo.Releases); n == 1 {
+		out = append(out, item{kind: "rel", tag: repo.Releases[0].TagName})
+	} else if n > 1 {
+		// Newest-first from the collector; show oldest … newest with a count.
+		oldest, newest := repo.Releases[n-1].TagName, repo.Releases[0].TagName
+		out = append(out, item{kind: "rel", tag: fmt.Sprintf("%d · %s…%s", n, oldest, newest)})
 	}
 	for _, c := range repo.DirectCommits {
 		out = append(out, item{kind: "commit", sha: c.ShortSHA(), title: oneLine(c.Message), add: c.Additions, del: c.Deletions, hasDiff: true})

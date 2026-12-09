@@ -76,6 +76,24 @@ func TestIsBotAuthor(t *testing.T) {
 	}
 }
 
+func TestKeepRelease(t *testing.T) {
+	bot := &restAuthor{Login: "github-actions[bot]", Type: "Bot"}
+	human := &restAuthor{Login: "yuler", Type: "User"}
+
+	if !keepRelease(bot, false) {
+		t.Fatal("bot release should be included by default")
+	}
+	if keepRelease(bot, true) {
+		t.Fatal("bot release should be dropped with --ignore-bot-releases")
+	}
+	if !keepRelease(human, false) || !keepRelease(human, true) {
+		t.Fatal("human release should always be included")
+	}
+	if !keepRelease(nil, true) {
+		t.Fatal("release without author metadata should be included")
+	}
+}
+
 func TestCleanBody(t *testing.T) {
 	raw := "<!-- template comment -->\n## Summary\n\nFixes   auth   bug\n"
 	got := cleanBody(raw, 50)
