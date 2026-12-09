@@ -156,6 +156,10 @@ Any `--poster-*` flag implies `--poster`. Posters use the system monospace fonts
 
 > **Note on PNG export:** SVG is generated in pure Go with zero runtime dependencies. Exporting `.png` uses the first available local renderer in `PATH` (`resvg`, `rsvg-convert`, `inkscape`, or `magick`). Those renderers paint color-emoji fonts as blank or black glyphs, so when Noto Color Emoji is installed its color bitmaps are embedded in the SVG before rasterizing.
 
+## JSON for Agents
+
+`gh recap --json` includes `"schema_version": 1` and optional `warnings` (including `cap:` truncation signals). Field notes: [docs/json.md](./docs/json.md).
+
 ## Design
 
 See [DESIGN.md](./DESIGN.md) for the full architecture and specification.

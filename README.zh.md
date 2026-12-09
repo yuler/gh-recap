@@ -156,6 +156,10 @@ gh recap --json | gh recap --poster-input - --outdir recap.png
 
 > **PNG 导出：** SVG 由纯 Go 生成，没有运行时依赖。导出 `.png` 会使用 `PATH` 里第一个可用的渲染器（`resvg`、`rsvg-convert`、`inkscape` 或 `magick`）。这些渲染器会把彩色 emoji 画成空白或黑色，所以安装了 Noto Color Emoji 时，会先把彩色位图嵌进 SVG 再栅格化。
 
+## Agent 用的 JSON
+
+`gh recap --json` 带有 `"schema_version": 1`，以及可选的 `warnings`（含 `cap:` 截断信号）。字段说明见 [docs/json.md](./docs/json.md)。
+
 ## 设计
 
 完整架构见 [DESIGN.md](./DESIGN.md)。

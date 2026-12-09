@@ -13,10 +13,11 @@ import (
 func sampleRecap() *model.Recap {
 	loc := time.FixedZone("CST", 8*3600)
 	recap := &model.Recap{
-		User:     "yuler",
-		From:     time.Date(2026, 12, 8, 0, 0, 0, 0, loc),
-		To:       time.Date(2026, 12, 8, 22, 0, 0, 0, loc),
-		Timezone: "CST",
+		SchemaVersion: model.SchemaVersion,
+		User:          "yuler",
+		From:          time.Date(2026, 12, 8, 0, 0, 0, 0, loc),
+		To:            time.Date(2026, 12, 8, 22, 0, 0, 0, loc),
+		Timezone:      "CST",
 		Repos: []model.RepoActivity{
 			{
 				NameWithOwner: "yuler/gh-recap",
@@ -97,6 +98,12 @@ func TestMarkdownSimpleAndFull(t *testing.T) {
 	var decoded model.Recap
 	if err := json.Unmarshal(js.Bytes(), &decoded); err != nil {
 		t.Fatalf("invalid JSON output: %v", err)
+	}
+	if decoded.SchemaVersion != model.SchemaVersion {
+		t.Fatalf("schema_version = %d, want %d", decoded.SchemaVersion, model.SchemaVersion)
+	}
+	if !strings.Contains(js.String(), `"schema_version": 1`) {
+		t.Fatalf("JSON missing schema_version field:\n%s", js.String())
 	}
 	if decoded.Summary.PRsMerged != 1 || decoded.Summary.Additions != 120 {
 		t.Fatalf("unexpected decoded summary: %+v", decoded.Summary)

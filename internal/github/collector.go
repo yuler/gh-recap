@@ -305,12 +305,13 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 	sort.Strings(warnings)
 
 	recap := &model.Recap{
-		User:     login,
-		From:     opts.From,
-		To:       opts.To,
-		Timezone: opts.Timezone,
-		Repos:    resultRepos,
-		Warnings: warnings,
+		SchemaVersion: model.SchemaVersion,
+		User:          login,
+		From:          opts.From,
+		To:            opts.To,
+		Timezone:      opts.Timezone,
+		Repos:         resultRepos,
+		Warnings:      warnings,
 	}
 	recap.ComputeSummary()
 	return recap, nil
