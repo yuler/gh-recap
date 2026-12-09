@@ -178,6 +178,17 @@ func TestParseStyleAndTheme(t *testing.T) {
 	if got, err := ParseStyles(nil); err != nil || len(got) != 1 || got[0] != StyleReceipt {
 		t.Fatalf("ParseStyles(nil) = %v, %v", got, err)
 	}
+	allStylesGot, err := ParseStyles([]string{"all"})
+	if err != nil || len(allStylesGot) != 3 || allStylesGot[0] != StyleCode || allStylesGot[1] != StyleReceipt || allStylesGot[2] != StyleTerminal {
+		t.Fatalf("ParseStyles(all) = %v, %v", allStylesGot, err)
+	}
+	allThemesGot, err := ParseThemes([]string{"ALL"})
+	if err != nil || len(allThemesGot) != 2 || allThemesGot[0] != ThemeLight || allThemesGot[1] != ThemeDark {
+		t.Fatalf("ParseThemes(ALL) = %v, %v", allThemesGot, err)
+	}
+	if got, err := ParseStyles([]string{"code", "all"}); err != nil || len(got) != 3 {
+		t.Fatalf("ParseStyles(code,all) = %v, %v", got, err)
+	}
 }
 
 func TestOutputPathFor(t *testing.T) {

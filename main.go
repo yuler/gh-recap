@@ -65,10 +65,10 @@ func run(args []string) error {
 	fs.BoolVar(&ghOpts.IncludeFiles, "include-files", false, "Include changed file paths on Pull Requests (implies --full)")
 
 	fs.BoolVar(&asPoster, "poster", false, "Generate a shareable poster image (SVG/PNG)")
-	fs.StringSliceVar(&posterStyles, "poster-style", []string{string(poster.StyleReceipt)}, "Poster styles, comma-separated or repeated: code, receipt, terminal")
-	fs.StringSliceVar(&posterThemes, "poster-theme", []string{string(poster.ThemeLight)}, "Poster themes, comma-separated or repeated: light, dark")
-	fs.StringVar(&outDir, "outdir", "", "Poster output directory or file (.svg, .png, a directory, or '-' for stdout)")
-	fs.StringVar(&posterFormat, "poster-format", "", "Poster output format: svg or png (inferred from --outdir, default png)")
+	fs.StringSliceVar(&posterStyles, "poster-style", []string{string(poster.StyleReceipt)}, "Poster styles, comma-separated or repeated: code, receipt, terminal, or all")
+	fs.StringSliceVar(&posterThemes, "poster-theme", []string{string(poster.ThemeLight)}, "Poster themes, comma-separated or repeated: light, dark, or all")
+	fs.StringVar(&outDir, "poster-outdir", "", "Poster output directory or file (.svg, .png, a directory, or '-' for stdout)")
+	fs.StringVar(&posterFormat, "poster-format", "", "Poster output format: svg or png (inferred from --poster-outdir, default png)")
 	fs.StringVar(&posterInput, "poster-input", "", "Render the poster from a gh-recap JSON `file` (gh recap --json output; '-' for stdin)")
 	fs.StringVar(&posterTitle, "poster-title", "", "Replace the poster heading text")
 	fs.BoolVar(&posterShort, "poster-short", false, "Limit the poster to 4 items per repo and 6 repos")
@@ -119,7 +119,7 @@ func run(args []string) error {
 	applyConfig(fs, cfg, &ghOpts, &posterStyles, &posterThemes, &outDir, &posterFormat, &posterTitle, &posterShort)
 
 	// Convenience: poster-specific flags imply --poster.
-	for _, name := range []string{"poster-style", "poster-theme", "outdir", "poster-format", "poster-input", "poster-title", "poster-short"} {
+	for _, name := range []string{"poster-style", "poster-theme", "poster-outdir", "poster-format", "poster-input", "poster-title", "poster-short"} {
 		if fs.Changed(name) {
 			asPoster = true
 		}
@@ -230,7 +230,7 @@ func runPoster(o posterRunOpts) error {
 	}
 	many := poster.NeedsVariantName(len(styles), len(themes))
 	if many && strings.TrimSpace(o.outDir) == "-" {
-		return errors.New("cannot write multiple posters to stdout; pass a file or directory to --outdir")
+		return errors.New("cannot write multiple posters to stdout; pass a file or directory to --poster-outdir")
 	}
 	if o.posterInput == "" {
 		if err := deps.RequireGH(); err != nil {
@@ -335,7 +335,7 @@ func applyConfig(fs *pflag.FlagSet, cfg config.File, ghOpts *github.Options, sty
 			*themes = []string{cfg.Poster.Theme}
 		}
 	}
-	if !fs.Changed("outdir") && strings.TrimSpace(cfg.Poster.OutDir) != "" {
+	if !fs.Changed("poster-outdir") && strings.TrimSpace(cfg.Poster.OutDir) != "" {
 		*outDir = cfg.Poster.OutDir
 	}
 	if !fs.Changed("poster-format") && strings.TrimSpace(cfg.Poster.Format) != "" {

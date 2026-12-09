@@ -46,13 +46,13 @@ func TestInitWritesCurrentDefaults(t *testing.T) {
 		"short: false",
 		"timezone: " + strconv.Quote(SystemTimezone()),
 		"# Only public repositories",
-		"# Comma-separated styles: code, receipt, terminal.",
+		"# Comma-separated styles: code, receipt, terminal, or all.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("template missing %q", want)
 		}
 	}
-	for _, stale := range []string{"poster-out", "tokyo-night", "max_repos", "width:"} {
+	for _, stale := range []string{"tokyo-night", "max_repos", "width:", "--outdir"} {
 		if strings.Contains(body, stale) {
 			t.Errorf("template still mentions %q", stale)
 		}

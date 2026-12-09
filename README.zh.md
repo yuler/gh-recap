@@ -102,7 +102,7 @@ gh recap --config ~/dotfiles/gh-recap.yaml --config-init
 gh recap --config-init --overwrite
 ```
 
-`--config-init` 会写出一份带英文注释的 YAML，内容是当前默认值（style `code,receipt,terminal`，theme `light,dark`，`--outdir`，`--public` 等）。`timezone` 会写成当前系统的 IANA 时区；手写配置里留空则用系统时区。文件已存在时不会覆盖，除非加上 `--overwrite`。
+`--config-init` 会写出一份带英文注释的 YAML，内容是当前默认值（style `code,receipt,terminal`，theme `light,dark`，`--poster-outdir`，`--public` 等）。`timezone` 会写成当前系统的 IANA 时区；手写配置里留空则用系统时区。文件已存在时不会覆盖，除非加上 `--overwrite`。
 
 ## 海报模式（`--poster`）
 
@@ -112,18 +112,18 @@ gh recap --config-init --overwrite
 # 今天的活动，默认 receipt 风格、light 主题
 gh recap --poster
 
-# 指定风格和主题；格式从 --outdir 的扩展名推断
-gh recap --yesterday --poster --poster-style terminal --poster-theme dark --outdir recap.png
-gh recap --days 7 --poster --poster-style code --outdir weekly.svg
+# 指定风格和主题；格式从 --poster-outdir 的扩展名推断
+gh recap --yesterday --poster --poster-style terminal --poster-theme dark --poster-outdir recap.png
+gh recap --days 7 --poster --poster-style code --poster-outdir weekly.svg
 
 # 目录里会放带日期的文件名：tmp/gh-recap-<date>.png
-gh recap --poster --yesterday --outdir tmp
+gh recap --poster --yesterday --poster-outdir tmp
 
 # 一次拉取，写出每种 style 和 theme。目录里每种组合一个文件。
 # 默认的 receipt 和 light 也会写进文件名，方便区分：
 # tmp/gh-recap-<date>-receipt-light.png、...-code-dark.png，以此类推。
 # 只出一张、没有额外 style 或 theme 时，文件名仍是 gh-recap-<date>.png。
-gh recap --poster --yesterday --poster-style receipt,code,terminal --poster-theme light,dark --outdir tmp
+gh recap --poster --yesterday --poster-style all --poster-theme all --poster-outdir tmp
 
 # 活动很多时，每个仓库最多 4 条、最多 6 个仓库，其余收成 "+N more"
 gh recap --yesterday --poster --poster-short
@@ -132,19 +132,19 @@ gh recap --yesterday --poster --poster-short
 gh recap --poster --poster-title "Weekly Ship Log"
 
 # 从保存的 JSON 或管道渲染
-gh recap --json > recap.json && gh recap --poster-input recap.json --outdir recap.png
-gh recap --json | gh recap --poster-input - --outdir recap.png
+gh recap --json > recap.json && gh recap --poster-input recap.json --poster-outdir recap.png
+gh recap --json | gh recap --poster-input - --poster-outdir recap.png
 ```
 
-| Flag              | Values                             | Default                |
-| ----------------- | ---------------------------------- | ---------------------- |
-| `--poster-style`  | `code`, `receipt`, `terminal`（可重复） | `receipt`              |
-| `--poster-theme`  | `light`, `dark`（可重复）               | `light`                |
-| `--outdir`        | `*.svg`、`*.png`、目录，或 `-`           | `gh-recap-<date>.png`  |
-| `--poster-format` | `svg`, `png`                       | 从 `--outdir` 推断，否则 png |
-| `--poster-input`  | gh-recap JSON 文件，或 `-`             | 现场收集活动                 |
-| `--poster-title`  | 任意文本                               | 该风格自己的标题               |
-| `--poster-short`  | 开关                                 | 关闭（全部列出）               |
+| Flag              | Values                                       | Default                        |
+| ----------------- | -------------------------------------------- | ------------------------------ |
+| `--poster-style`  | `code`, `receipt`, `terminal`, `all`（可重复） | `receipt`                      |
+| `--poster-theme`  | `light`, `dark`, `all`（可重复）               | `light`                        |
+| `--poster-outdir` | `*.svg`、`*.png`、目录，或 `-`                   | `gh-recap-<date>.png`          |
+| `--poster-format` | `svg`, `png`                                 | 从 `--poster-outdir` 推断，否则 png |
+| `--poster-input`  | gh-recap JSON 文件，或 `-`                     | 现场收集活动                       |
+| `--poster-title`  | 任意文本                                       | 该风格自己的标题                     |
+| `--poster-short`  | 开关                                         | 关闭（全部列出）                     |
 
 风格：
 
