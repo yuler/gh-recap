@@ -26,7 +26,7 @@ run = [
   "go test ./...",
 ]
 
-[tasks."ext:check"]
+[tasks."cli:use:status"]
 description = "Show whether gh-recap is local, production, or missing"
 run = """
 #!/usr/bin/env bash
@@ -46,7 +46,7 @@ fi
 printf '%s\n' "${line}"
 """
 
-[tasks."ext:local"]
+[tasks."cli:use:local"]
 description = "Build and point gh recap at this local checkout (works from worktrees)"
 depends = ["build"]
 run = """
@@ -64,10 +64,10 @@ if gh extension list | awk -F '\t' '$1 == "gh recap" { found=1 } END { exit !fou
 fi
 rm -rf "${EXT_ROOT}/gh-recap"
 ln -sfn "${REPO_ROOT}" "${EXT_ROOT}/gh-recap"
-mise run ext:check
+mise run cli:use:status
 """
 
-[tasks."ext:prod"]
+[tasks."cli:use:prod"]
 description = "Install the latest published yuler/gh-recap release"
 run = """
 #!/usr/bin/env bash
@@ -76,5 +76,5 @@ if gh extension list | awk -F '\t' '$1 == "gh recap" { found=1 } END { exit !fou
   gh extension remove gh-recap
 fi
 gh extension install yuler/gh-recap
-mise run ext:check
+mise run cli:use:status
 """
