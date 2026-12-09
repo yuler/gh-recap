@@ -3,11 +3,11 @@ go = "1.27.4"
 
 [tasks.dev]
 description = "Run gh-recap locally (pass flags after the task name)"
-run = "go run ."
+run = "./scripts/dev.sh"
 
 [tasks.build]
 description = "Build the gh-recap binary"
-run = "go build -o gh-recap ."
+run = "./scripts/build.sh"
 
 [tasks.clean]
 description = "Remove the built gh-recap binary and generated posters"
@@ -19,3 +19,16 @@ run = [
   "go vet ./...",
   "go test ./...",
 ]
+
+[tasks."cli:use:status"]
+description = "Show whether gh-recap is local, production, or missing"
+run = "./scripts/cli-use.sh status"
+
+[tasks."cli:use:local"]
+description = "Build and point gh recap at this local checkout (works from worktrees)"
+depends = ["build"]
+run = "./scripts/cli-use.sh local"
+
+[tasks."cli:use:prod"]
+description = "Install the latest published yuler/gh-recap release"
+run = "./scripts/cli-use.sh prod"

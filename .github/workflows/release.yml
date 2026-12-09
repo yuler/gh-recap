@@ -100,6 +100,7 @@ jobs:
         with:
           go_version_file: go.mod
           release_tag: ${{ needs.plan.outputs.tag }}
+          go_build_options: "-ldflags=-X main.Version=${{ needs.plan.outputs.tag }}"
 
       - name: Delete tag if publish failed
         if: failure() && steps.tag.outputs.pushed == 'true'
