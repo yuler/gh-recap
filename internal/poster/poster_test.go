@@ -65,13 +65,14 @@ func TestShortTruncation(t *testing.T) {
 	if len(v.repos) != 6 || v.moreRepos != len(r.Repos)-6 {
 		t.Fatalf("short view: %d repos, +%d more; want 6, +%d", len(v.repos), v.moreRepos, len(r.Repos)-6)
 	}
-	if got := len(v.repos[0].items); got != 4 || v.repos[0].more != 15 {
-		t.Fatalf("airvoice: %d items, +%d more; want 4, +15", got, v.repos[0].more)
+	// airvoice: 11 PRs + 1 aggregated releases row + 1 issue = 13 items
+	if got := len(v.repos[0].items); got != 4 || v.repos[0].more != 9 {
+		t.Fatalf("airvoice: %d items, +%d more; want 4, +9", got, v.repos[0].more)
 	}
 	wants := map[Style][]string{
-		StyleCode:     {"// +15 more items", "// +7 more repositories"},
-		StyleReceipt:  {"… +15 more items", "+7 more repositories"},
-		StyleTerminal: {"… +15 more items", "+7 more repositories", "└─"},
+		StyleCode:     {"// +9 more items", "// +7 more repositories"},
+		StyleReceipt:  {"… +9 more items", "+7 more repositories"},
+		StyleTerminal: {"… +9 more items", "+7 more repositories", "└─"},
 	}
 	for st, want := range wants {
 		svg := string(Render(r, Options{Style: st, Theme: ThemeLight, Short: true}))
