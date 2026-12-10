@@ -284,6 +284,9 @@ func (c *Collector) Collect(ctx context.Context, opts Options) (*model.Recap, er
 				if commitsCapped {
 					addWarning(directCommitsCapWarning(repoName))
 				}
+				if failed := c.fillCommitStats(repoName, commits); failed > 0 {
+					addWarning(fmt.Sprintf("%s: diff stats unavailable for %d of %d direct commits", repoName, failed, len(commits)))
+				}
 				state.activity.DirectCommits = commits
 			}
 
