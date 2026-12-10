@@ -225,7 +225,7 @@ func repoItems(repo model.RepoActivity) []item {
 		out = append(out, item{kind: "pr", no: pr.Number, state: strings.ToUpper(pr.State), title: oneLine(pr.Title), add: pr.Additions, del: pr.Deletions, hasDiff: true})
 	}
 	for _, c := range repo.DirectCommits {
-		out = append(out, item{kind: "commit", sha: c.ShortSHA(), title: oneLine(c.Message), add: c.Additions, del: c.Deletions, hasDiff: true})
+		out = append(out, item{kind: "commit", sha: c.ShortSHA(), title: oneLine(c.Message), add: c.Additions, del: c.Deletions, hasDiff: c.Additions+c.Deletions > 0})
 	}
 	for _, rv := range repo.Reviews {
 		out = append(out, item{kind: "review", no: rv.PRNumber, state: strings.ToUpper(rv.State), title: oneLine(rv.PRTitle), by: rv.PRAuthor})

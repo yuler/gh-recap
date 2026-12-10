@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/yuler/gh-recap/internal/model"
@@ -13,6 +14,9 @@ const (
 	restPageSize    = 100
 	maxCommitPages  = 10
 	maxReleasePages = 5
+
+	// commitStatsWorkers bounds concurrent per-commit stats requests within one repo.
+	commitStatsWorkers = 8
 )
 
 type restAuthor struct {
@@ -93,6 +97,44 @@ func (c *Collector) fetchDirectCommits(
 		}
 	}
 	return direct, capped, nil
+}
+
+type restCommitStats struct {
+	Stats struct {
+		Additions int `json:"additions"`
+		Deletions int `json:"deletions"`
+	} `json:"stats"`
+}
+
+// fillCommitStats sets Additions/Deletions on each commit. The commit list endpoint
+// omits stats, so each commit is fetched individually. It returns how many
+// commits could not be fetched; those keep zero stats.
+func (c *Collector) fillCommitStats(repoName string, commits []model.Commit) int {
+	var (
+		wg     sync.WaitGroup
+		mu     sync.Mutex
+		failed int
+		sem    = make(chan struct{}, commitStatsWorkers)
+	)
+	for i := range commits {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(cm *model.Commit) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			var raw restCommitStats
+			if err := c.rest.Get(fmt.Sprintf("repos/%s/commits/%s", repoName, cm.SHA), &raw); err != nil {
+				mu.Lock()
+				failed++
+				mu.Unlock()
+				return
+			}
+			cm.Additions = raw.Stats.Additions
+			cm.Deletions = raw.Stats.Deletions
+		}(&commits[i])
+	}
+	wg.Wait()
+	return failed
 }
 
 type restRelease struct {
