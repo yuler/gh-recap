@@ -1,28 +1,31 @@
 ---
 name: gh-recap
-description: Summarize daily or recent GitHub coding activity (PRs, commits, reviews, issues, releases) using the `gh recap` CLI extension. Use when the user asks to recap what they did today, yesterday, or this week across their GitHub repositories.
+description: Summarize daily or recent GitHub coding activity (PRs, commits, reviews, issues, releases) using `gh-recap` (standalone or `gh recap` extension). Use when the user asks to recap what they did today, yesterday, or this week across their GitHub repositories.
 ---
 
 # gh-recap
 
-Use the `gh recap` GitHub CLI extension to collect structured GitHub activity and synthesize a concise, high-signal summary for the user.
+Use `gh-recap` (also available as the `gh recap` GitHub CLI extension) to collect structured GitHub activity and synthesize a concise, high-signal summary for the user.
 
 ## Prerequisite Check
 
-Before running `gh recap`, check dependencies. The CLI does this itself and stops before fetching when one is missing:
+Before running `gh-recap`, check dependencies. The CLI does this itself and stops before fetching when one is missing:
 
-1. `gh` is installed and authenticated: `gh auth status`
+1. Either `GH_TOKEN` / `GITHUB_TOKEN` is set, or `gh` is installed and authenticated (`gh auth status`)
 2. For a PNG poster, one of `resvg`, `rsvg-convert`, `inkscape`, or `magick` is on `PATH`. SVG output does not need a renderer.
 
-Verify the extension is installed:
+Verify `gh-recap` is installed (standalone or as a `gh` extension):
 
 ```bash
-gh extension list | grep gh-recap
+command -v gh-recap || gh extension list | grep gh-recap
 ```
 
-If missing, ask the user to install it (or install from local repo):
+If missing, ask the user to install it:
 
 ```bash
+# Standalone
+curl -fsSL https://raw.githubusercontent.com/yuler/gh-recap/main/install.sh | sh
+# Or as a gh extension
 gh extension install yuler/gh-recap
 ```
 
@@ -58,34 +61,34 @@ Pick the flag that matches the user's requested timeframe:
 
 ```bash
 # Today (default)
-gh recap --json
+gh-recap --json
 
 # Yesterday (morning catch-up)
-gh recap --yesterday --json
+gh-recap --yesterday --json
 
 # Specific date / multi-day / custom range
-gh recap --date YYYY-MM-DD --json
-gh recap --days 7 --json
-gh recap --since YYYY-MM-DD --until YYYY-MM-DD --json
+gh-recap --date YYYY-MM-DD --json
+gh-recap --days 7 --json
+gh-recap --since YYYY-MM-DD --until YYYY-MM-DD --json
 
 # Filters
-gh recap --org <org> --json
-gh recap --repo <owner/repo> --json
-gh recap --public --json
+gh-recap --org <org> --json
+gh-recap --repo <owner/repo> --json
+gh-recap --public --json
 
 # Deeper detail
-gh recap --yesterday --full --json
-gh recap --yesterday --include-files --json
+gh-recap --yesterday --full --json
+gh-recap --yesterday --include-files --json
 ```
 
 Poster (human shareable image; still collect with JSON first if you also need to summarize):
 
 ```bash
-gh recap --poster --poster-style terminal --poster-theme dark --outdir recap.png
-gh recap --json > recap.json && gh recap --poster-input recap.json --outdir recap.png
+gh-recap poster --style terminal --theme dark --out recap.png
+gh-recap --json > recap.json && gh-recap poster --input recap.json --out recap.png
 ```
 
-`--poster-style` / `--poster-theme` accept comma-separated lists or repeated flags; one fetch writes every combination. Add `--poster-short` on busy days.
+`--style` / `--theme` accept comma-separated lists or repeated flags; one fetch writes every combination. Add `--short` on busy days. (Every command also works as `gh recap ...` when installed as a `gh` extension.)
 
 ## Summarization Rules
 

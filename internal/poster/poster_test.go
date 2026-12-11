@@ -365,20 +365,20 @@ func TestCommand(t *testing.T) {
 		flags CommandFlags
 		want  string
 	}{
-		{CommandFlags{User: "@me"}, "gh recap --poster"},
-		{CommandFlags{Yesterday: true, User: "@me"}, "gh recap --yesterday --poster"},
-		{CommandFlags{Days: 7, User: "octocat", Org: "acme"}, "gh recap --days 7 --user octocat --org acme --poster"},
-		{CommandFlags{Yesterday: true, User: "@me", Public: true}, "gh recap --yesterday --public --poster"},
+		{CommandFlags{User: "@me"}, "gh-recap poster"},
+		{CommandFlags{Yesterday: true, User: "@me"}, "gh-recap poster --yesterday"},
+		{CommandFlags{Days: 7, User: "octocat", Org: "acme"}, "gh-recap poster --days 7 --user octocat --org acme"},
+		{CommandFlags{Yesterday: true, User: "@me", Public: true}, "gh-recap poster --yesterday --public"},
 	}
 	for _, tc := range tests {
 		if got := Command(tc.flags); got != tc.want {
 			t.Errorf("Command(%+v) = %q, want %q", tc.flags, got, tc.want)
 		}
 	}
-	if got := InputCommand("/tmp/x/recap.json"); got != "gh recap --poster-input recap.json" {
+	if got := InputCommand("/tmp/x/recap.json"); got != "gh-recap poster --input recap.json" {
 		t.Errorf("InputCommand = %q", got)
 	}
-	if got := InputCommand("-"); got != "gh recap --poster-input -" {
+	if got := InputCommand("-"); got != "gh-recap poster --input -" {
 		t.Errorf("InputCommand(-) = %q", got)
 	}
 }

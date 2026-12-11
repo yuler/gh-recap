@@ -18,7 +18,7 @@ const (
 	FormatPNG Format = "png"
 )
 
-// ResolveFormat determines the output format from the --poster-format flag, then the
+// ResolveFormat determines the output format from the --format flag, then the
 // output path extension, defaulting to PNG. A directory path has no format of its own.
 func ResolveFormat(flagFormat, outPath string) (Format, error) {
 	if f := strings.ToLower(strings.TrimSpace(flagFormat)); f != "" {
@@ -150,7 +150,7 @@ func RequirePNGRenderer() error {
 			return nil
 		}
 	}
-	return fmt.Errorf("PNG export requires an SVG renderer in PATH (%s); install one (e.g. `brew install librsvg` or `pacman -S librsvg`) or export SVG directly with `--poster-format svg`", strings.Join(pngRenderers, ", "))
+	return fmt.Errorf("PNG export requires an SVG renderer in PATH (%s); install one (e.g. `brew install librsvg` or `pacman -S librsvg`) or export SVG directly with `--format svg`", strings.Join(pngRenderers, ", "))
 }
 
 // SVGToPNG rasterizes SVG bytes into a crisp PNG using the first available local

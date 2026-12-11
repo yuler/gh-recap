@@ -70,7 +70,7 @@ jobs:
           go vet ./...
           go test ./...
 
-      - name: Cross-compile release binaries
+      - name: Cross-compile release binaries and archives
         if: steps.plan.outputs.skip != 'true'
         env:
           TAG: ${{ steps.plan.outputs.tag }}
@@ -92,7 +92,16 @@ jobs:
             echo "Building ${out}..."
             CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
               go build -trimpath -ldflags="-s -w -X main.Version=${TAG}" -o "$out" .
+            stage="$(mktemp -d)"
+            cp "$out" "${stage}/gh-recap${ext}"
+            if [ "$goos" = "windows" ]; then
+              (cd "$stage" && zip -q "${OLDPWD}/dist/gh-recap_${goos}_${goarch}.zip" "gh-recap${ext}")
+            else
+              tar -C "$stage" -czf "dist/gh-recap_${goos}_${goarch}.tar.gz" "gh-recap${ext}"
+            fi
+            rm -rf "$stage"
           ' _ {}
+          (cd dist && sha256sum gh-recap_*.tar.gz gh-recap_*.zip > checksums.txt)
           ls -lh dist
 
       # Tag the planned commit only after tests and builds succeed.

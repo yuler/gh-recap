@@ -39,13 +39,13 @@ type Poster struct {
 	Short  bool   `yaml:"short"`
 }
 
-// DefaultYAML is the commented template written by --config-init.
+// DefaultYAML is the commented template written by `gh-recap config init`.
 // Comments stay in English and name the current flags.
 const DefaultYAML = `# gh-recap configuration
 # Docs: https://github.com/yuler/gh-recap
 #
 # Flags on the command line override these values.
-# Rewrite this file with: gh recap --config-init --overwrite
+# Rewrite this file with: gh-recap config init --overwrite
 
 # Only public repositories. false (default) reads public and private.
 public: false
@@ -80,7 +80,7 @@ poster:
   theme: light
 
   # Output directory or file (.svg, .png, a directory, or "-" for stdout).
-  # Empty writes gh-recap-<date>.png in the working directory. Maps to --poster-outdir.
+  # Empty writes gh-recap-<date>.png in the working directory. Maps to poster --out.
   outdir: ""
 
   # svg or png. Empty infers the format from outdir, otherwise png.

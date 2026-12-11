@@ -4,22 +4,22 @@
 
 In an AI-first coding workflow (AI writes code → PR → Agent review → human tests → merge & release), daily commit volume easily reaches 50–100 commits across multiple repositories. By evening (or the next morning), it's hard to recall what was actually built, merged, or released.
 
-**Goal:** Build a fast `gh` CLI extension (`gh recap`) in Go that gathers, deduplicates, and structures a user's GitHub activities into clean Markdown, JSON, or shareable SVG/PNG posters, paired with an in-repo Agent Skill for AI-powered daily summaries.
+**Goal:** Build a fast Go CLI (`gh-recap`, also installable as a `gh` CLI extension `gh recap`) that gathers, deduplicates, and structures a user's GitHub activities into clean Markdown, JSON, or shareable SVG/PNG posters, paired with an in-repo Agent Skill for AI-powered daily summaries.
 
 ## 2. Core Decisions
 
-| Dimension       | Decision                                                                                                                                                                                                            |
-|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Product Form    | GitHub CLI extension (`gh-recap`, invoked via `gh recap`), reuses `gh` auth & API                                                                                                                                   |
-| Tech Stack      | Go + `cli/go-gh/v2` + `gh-extension-precompile` (single binary, zero runtime deps for MD/JSON/SVG; optional local PNG rasterizer for `--poster`)                                                                    |
-| Responsibility  | CLI **only** collects, deduplicates, groups, and formats data (no LLM dependency); AI summary lives in Skill                                                                                                        |
-| Activity Scope  | All accessible repos (personal + org, public + private) by default; `--public` reads public only. Merged PRs = authored+merged; Issues = created only; open PRs via created/updated; Releases on discovered repos (author != @me; bots included unless `--ignore-bot-releases`)         |
-| Time Window     | Stateless window flags: default `today` (system timezone 00:00 → now, or `timezone` in config); supports `--yesterday`, `--date`, `--since`/`--until`, `--days N`                                                   |
-| Attribution     | Default `@me` (auto-exclude pure bots like `dependabot`, `github-actions` from commits; releases include bots unless `--ignore-bot-releases`); supports `--user`, `--org`, `--repo`                                 |
-| Aggregation     | Grouped by `Repo → PRs (title, state, +add/-del) + Direct commits + Issues/Releases`; `--full` adds truncated PR bodies & nested PR commits; `--include-files` adds changed file paths                              |
-| Output Format   | Clean Markdown to stdout by default (pretty-rendered on TTY via glamour); `--json` for machine-readable schema; `--poster` for SVG/PNG posters                                                                      |
-| Posters         | Three styles (`--poster-style`: code, receipt, terminal, or `all`) × two themes (`--poster-theme`: light, dark, or `all`); one fetch writes every combination; output via `--poster-outdir`; optional config via `--config` / `--config-init` |
-| Companion Skill | Maintained in this repo (`skills/gh-recap/SKILL.md`); summarizes in chat by default without forcing file writes                                                                                                     |
+| Dimension       | Decision                                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product Form    | Dual-mode single binary: standalone `gh-recap` (via `install.sh` / `go install`) and GitHub CLI extension (`gh recap`); authenticates via `GH_TOKEN`/`GITHUB_TOKEN` or `gh auth`                                                          |
+| Tech Stack      | Go + `spf13/cobra` + `cli/go-gh/v2` (single binary, zero runtime deps for MD/JSON/SVG; optional local PNG rasterizer for `poster`; Release publishes raw binaries for `gh extension` plus `.tar.gz`/`.zip` + `checksums.txt` for standalone) |
+| Responsibility  | CLI **only** collects, deduplicates, groups, and formats data (no LLM dependency); AI summary lives in Skill                                                                                                                               |
+| Activity Scope  | All accessible repos (personal + org, public + private) by default; `--public` reads public only. Merged PRs = authored+merged; Issues = created only; open PRs via created/updated; Releases on discovered repos (author != @me; bots included unless `--ignore-bot-releases`) |
+| Time Window     | Stateless window flags: default `today` (system timezone 00:00 → now, or `timezone` in config); supports `--yesterday`, `--date`, `--since`/`--until`, `--days N`                                                                          |
+| Attribution     | Default `@me` (auto-exclude pure bots like `dependabot`, `github-actions` from commits; releases include bots unless `--ignore-bot-releases`); supports `--user`, `--org`, `--repo`                                                        |
+| Aggregation     | Grouped by `Repo → PRs (title, state, +add/-del) + Direct commits + Issues/Releases`; `--full` adds truncated PR bodies & nested PR commits; `--include-files` adds changed file paths                                                     |
+| Output Format   | Clean Markdown to stdout by default (pretty-rendered on TTY via glamour); `--json` for machine-readable schema; `poster` subcommand for SVG/PNG posters                                                                                    |
+| Subcommands     | Root (`gh-recap`) collects directly; `poster` (`--style`/`--theme`/`--out`/`--format`/`--input`/`--title`/`--short`), `config init`/`path`, `completion <shell>`, `upgrade`, `version`                                                     |
+| Companion Skill | Maintained in this repo (`skills/gh-recap/SKILL.md`); summarizes in chat by default without forcing file writes                                                                                                                            |
 
 ## 3. Similar Tools Surveyed
 
@@ -44,19 +44,27 @@ GitHub's `/users/{user}/events` REST endpoint is capped at 300 events and drops 
 
 ```text
 gh-recap/
-├── main.go               # CLI flags & entry point
+├── main.go               # Root Cobra command & recap collection entry point
+├── cmd_poster.go         # `poster` subcommand & flag completions
+├── cmd_config.go         # `config init` / `config path` subcommands
+├── cmd_upgrade.go        # `upgrade` subcommand
+├── cmd_version.go        # `version` subcommand
+├── install.sh            # Standalone curl installer (.tar.gz + SHA256)
 ├── go.mod
 ├── internal/
+│   ├── config/           # YAML config loading, init, & timezone resolution
+│   ├── deps/             # Auth check (GH_TOKEN/GITHUB_TOKEN or `gh auth`)
 │   ├── format/           # Markdown, TTY pretty, & JSON renderers
 │   ├── github/           # GraphQL & REST collectors, pagination, dedup & filtering
 │   ├── model/            # Normalized activity structs
 │   ├── poster/           # Pure-Go SVG poster styles (code, receipt, terminal) & PNG export
 │   ├── ui/               # Interactive TTY animation (fetch + poster scenes)
+│   ├── upgrade/          # Self-upgrade via GitHub Release archives + SHA256
 │   └── window/           # Time-window resolution
 ├── skills/
 │   └── gh-recap/
 │       └── SKILL.md      # Companion AI Agent Skill
-├── .github/workflows/    # CI & gh-extension-precompile release workflow
+├── .github/workflows/    # CI & dual-mode release workflow (raw bins + archives)
 ├── DESIGN.md
 └── README.md
 ```
