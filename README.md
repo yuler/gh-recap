@@ -2,7 +2,7 @@
 
 **English** | [中文](README.zh.md)
 
-A `gh` CLI extension that collects, deduplicates, and structures your daily GitHub activities across all personal and org repositories (public and private by default) into clean Markdown, JSON, or shareable SVG/PNG posters — built for high-velocity AI-assisted coding workflows.
+A standalone CLI (`gh-recap`) and `gh` CLI extension (`gh recap`) that collects, deduplicates, and structures your daily GitHub activities across all personal and org repositories (public and private by default) into clean Markdown, JSON, or shareable SVG/PNG posters — built for high-velocity AI-assisted coding workflows.
 
 ## Screenshots
 
@@ -20,16 +20,32 @@ When AI agents write code, open PRs, review, and ship 50–100 commits a day, it
 
 ## Installation
 
+### Standalone CLI (recommended for shell completion & compressed upgrades)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/yuler/gh-recap/main/install.sh | sh
+```
+
+Upgrade anytime with:
+
+```bash
+gh-recap upgrade
+```
+
+### GitHub CLI Extension
+
 ```bash
 gh extension install yuler/gh-recap
 ```
 
-`gh recap` checks dependencies before it fetches or renders:
+Every `gh-recap ...` command below also works identically as `gh recap ...`.
 
-- [GitHub CLI](https://cli.github.com) (`gh`), already authenticated (`gh auth login`)
+`gh-recap` checks dependencies before it fetches or renders:
+
+- Either `GH_TOKEN` / `GITHUB_TOKEN` in your environment, or an authenticated [GitHub CLI](https://cli.github.com) (`gh auth login`)
 - A PNG renderer when the poster format is PNG: `resvg`, `rsvg-convert`, `inkscape`, or `magick`
 
-Markdown, JSON, and SVG posters do not need a renderer. `--config-init` does not need `gh`.
+Markdown, JSON, and SVG posters do not need a renderer. `config`, `completion`, `version`, and `upgrade` do not need `gh`.
 
 ## AI Agent Skill
 
@@ -49,24 +65,33 @@ Once installed, ask your agent in natural language:
 
 ```bash
 # Today's activities (system timezone 00:00 → now), Markdown to stdout
-gh recap
+gh-recap
 
 # Yesterday's activities (for next-morning catch-up)
-gh recap --yesterday
+gh-recap --yesterday
 
 # Specific date or window
-gh recap --date 2026-12-08
-gh recap --days 7
-gh recap --since 2026-12-01 --until 2026-12-07
+gh-recap --date 2026-12-08
+gh-recap --days 7
+gh-recap --since 2026-12-01 --until 2026-12-07
 
 # Filtering & formatting
-gh recap --json
-gh recap --include-files
-gh recap --public
-gh recap --org my-org --repo owner/name --user octocat
+gh-recap --json
+gh-recap --include-files
+gh-recap --public
+gh-recap --org my-org --repo owner/name --user octocat
 ```
 
 `--public` reads public repositories only. The default reads public and private repositories.
+
+### Shell Completion
+
+```bash
+gh-recap completion bash --help
+gh-recap completion zsh --help
+gh-recap completion fish --help
+gh-recap completion powershell --help
+```
 
 ## What is collected (and what is not)
 
@@ -97,62 +122,63 @@ Collection stops at fixed limits. When a limit is hit, a stable `cap:<name>: …
 Defaults live in `$GH_RECAP_CONFIG`, `$XDG_CONFIG_HOME/gh-recap/config.yaml`, or `~/.config/gh-recap/config.yaml`. Command-line flags override the file.
 
 ```bash
-gh recap --config-init
-gh recap --config ~/dotfiles/gh-recap.yaml --config-init
-gh recap --config-init --overwrite
+gh-recap config init
+gh-recap config init --config ~/dotfiles/gh-recap.yaml
+gh-recap config init --overwrite
+gh-recap config path
 ```
 
-`--config-init` writes a commented YAML file with the current defaults (styles `code,receipt,terminal`, themes `light,dark`, `--poster-outdir`, `--public`, and the rest). It writes the system IANA timezone into `timezone` (empty in a hand-written file means the system zone). It refuses to replace an existing file unless you pass `--overwrite`.
+`config init` writes a commented YAML file with the current defaults (styles `code,receipt,terminal`, themes `light,dark`, `outdir`, `public`, and the rest). It writes the system IANA timezone into `timezone` (empty in a hand-written file means the system zone). It refuses to replace an existing file unless you pass `--overwrite`.
 
-## Poster Mode (`--poster`)
+## Poster Mode (`gh-recap poster`)
 
-Generate a shareable SVG or Retina PNG poster from your GitHub activity, or from saved `gh recap --json` output.
+Generate a shareable SVG or Retina PNG poster from your GitHub activity, or from saved `gh-recap --json` output.
 
 ```bash
 # Today's activity as a receipt poster (default style: receipt, theme: light)
-gh recap --poster
+gh-recap poster
 
-# Pick a style and theme; the format is inferred from the --poster-outdir extension
-gh recap --yesterday --poster --poster-style terminal --poster-theme dark --poster-outdir recap.png
-gh recap --days 7 --poster --poster-style code --poster-outdir weekly.svg
+# Pick a style and theme; the format is inferred from the --out extension
+gh-recap poster --yesterday --style terminal --theme dark --out recap.png
+gh-recap poster --days 7 --style code --out weekly.svg
 
 # A directory gets the dated filename inside it: tmp/gh-recap-<date>.png
-gh recap --poster --yesterday --poster-outdir tmp
+gh-recap poster --yesterday --out tmp
 
 # One fetch, every style and theme. A directory receives one file per combination.
 # The receipt and light defaults are included too, so the files stay distinct:
 # tmp/gh-recap-<date>-receipt-light.png, ...-code-dark.png, and so on.
 # A single poster (no extra style or theme) stays gh-recap-<date>.png.
-gh recap --poster --yesterday --poster-style all --poster-theme all --poster-outdir tmp
+gh-recap poster --yesterday --style all --theme all --out tmp
 
 # Busy day: show at most 4 items per repo and 6 repos, folding the rest into "+N more"
-gh recap --yesterday --poster --poster-short
+gh-recap poster --yesterday --short
 
 # Custom heading text
-gh recap --poster --poster-title "Weekly Ship Log"
+gh-recap poster --title "Weekly Ship Log"
 
 # Render from saved or piped JSON
-gh recap --json > recap.json && gh recap --poster-input recap.json --poster-outdir recap.png
-gh recap --json | gh recap --poster-input - --poster-outdir recap.png
+gh-recap --json > recap.json && gh-recap poster --input recap.json --out recap.png
+gh-recap --json | gh-recap poster --input - --out recap.png
 ```
 
-| Flag              | Values                                            | Default                        |
-| ----------------- | ------------------------------------------------- | ------------------------------ |
-| `--poster-style`  | `code`, `receipt`, `terminal`, `all` (repeatable) | `receipt`                      |
-| `--poster-theme`  | `light`, `dark`, `all` (repeatable)               | `light`                        |
-| `--poster-outdir` | `*.svg`, `*.png`, directory, or `-`               | `gh-recap-<date>.png`          |
-| `--poster-format` | `svg`, `png`                                      | from `--poster-outdir`, or png |
-| `--poster-input`  | gh-recap JSON file, or `-`                        | collect live activity          |
-| `--poster-title`  | any text                                          | the style's own heading        |
-| `--poster-short`  | flag                                              | off (list everything)          |
+| Flag       | Values                                            | Default               |
+| ---------- | ------------------------------------------------- | --------------------- |
+| `--style`  | `code`, `receipt`, `terminal`, `all` (repeatable) | `receipt`             |
+| `--theme`  | `light`, `dark`, `all` (repeatable)               | `light`               |
+| `--out`    | `*.svg`, `*.png`, directory, or `-`               | `gh-recap-<date>.png` |
+| `--format` | `svg`, `png`                                      | from `--out`, or png  |
+| `--input`  | gh-recap JSON file, or `-`                        | collect live activity |
+| `--title`  | any text                                          | the style's heading   |
+| `--short`  | flag                                              | off (list everything) |
 
 Styles:
 
 - `receipt`: a 720px thermal receipt with torn edges, diff totals, and a barcode.
 - `code`: a 1200px TypeScript snippet in an editor window.
-- `terminal`: a 1200px terminal window showing the `gh recap` output as a tree.
+- `terminal`: a 1200px terminal window showing the `gh-recap` output as a tree.
 
-Any `--poster-*` flag implies `--poster`. Posters use the system monospace fonts (`JetBrains Mono`, `SF Mono`, `Menlo`, `Consolas`) and system emoji fonts.
+Posters use the system monospace fonts (`JetBrains Mono`, `SF Mono`, `Menlo`, `Consolas`) and system emoji fonts.
 
 > **Note on PNG export:** SVG is generated in pure Go with zero runtime dependencies. Exporting `.png` uses the first available local renderer in `PATH` (`resvg`, `rsvg-convert`, `inkscape`, or `magick`). Those renderers paint color-emoji fonts as blank or black glyphs, so when Noto Color Emoji is installed its color bitmaps are embedded in the SVG before rasterizing.
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | **中文**
 
-`gh` CLI 扩展。它收集、去重并整理你在个人仓库和组织仓库里的每日 GitHub 活动（默认包含公开和私有仓库），输出干净的 Markdown、JSON，或可分享的 SVG/PNG 海报。面向高节奏的 AI 辅助开发。
+独立命令行工具（`gh-recap`）兼 `gh` CLI 扩展（`gh recap`）。它收集、去重并整理你在个人仓库和组织仓库里的每日 GitHub 活动（默认包含公开和私有仓库），输出干净的 Markdown、JSON，或可分享的 SVG/PNG 海报。面向高节奏的 AI 辅助开发。
 
 ## 截图
 
@@ -20,16 +20,32 @@ AI agent 写代码、开 PR、评审、发布，一天 50–100 个 commit 之�
 
 ## 安装
 
+### 独立 CLI（推荐：支持 Shell 自动补全与压缩包升级）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/yuler/gh-recap/main/install.sh | sh
+```
+
+随时一键升级：
+
+```bash
+gh-recap upgrade
+```
+
+### GitHub CLI 扩展
+
 ```bash
 gh extension install yuler/gh-recap
 ```
 
-`gh recap` 会在拉取数据或渲染之前检查依赖：
+下文所有 `gh-recap ...` 命令在 `gh` 扩展模式下同样可以用 `gh recap ...` 调用。
 
-- 已登录的 [GitHub CLI](https://cli.github.com)（`gh auth login`）
+`gh-recap` 会在拉取数据或渲染之前检查依赖：
+
+- 环境变量 `GH_TOKEN` / `GITHUB_TOKEN`，或已登录的 [GitHub CLI](https://cli.github.com)（`gh auth login`）
 - 海报格式为 PNG 时，`PATH` 里需要 `resvg`、`rsvg-convert`、`inkscape`、`magick` 之一
 
-Markdown、JSON 和 SVG 海报不需要渲染器。`--config-init` 不需要 `gh`。
+Markdown、JSON 和 SVG 海报不需要渲染器。`config`、`completion`、`version`、`upgrade` 不需要 `gh`。
 
 ## AI Agent Skill
 
@@ -49,24 +65,33 @@ npx skills add yuler/gh-recap
 
 ```bash
 # 今天的活动（系统时区 00:00 → 现在），Markdown 打到 stdout
-gh recap
+gh-recap
 
 # 昨天的活动（第二天早上回顾）
-gh recap --yesterday
+gh-recap --yesterday
 
 # 指定日期或时间窗
-gh recap --date 2026-12-08
-gh recap --days 7
-gh recap --since 2026-12-01 --until 2026-12-07
+gh-recap --date 2026-12-08
+gh-recap --days 7
+gh-recap --since 2026-12-01 --until 2026-12-07
 
 # 过滤和格式
-gh recap --json
-gh recap --include-files
-gh recap --public
-gh recap --org my-org --repo owner/name --user octocat
+gh-recap --json
+gh-recap --include-files
+gh-recap --public
+gh-recap --org my-org --repo owner/name --user octocat
 ```
 
 `--public` 只读公开仓库。默认读取公开和私有仓库。
+
+### Shell 自动补全
+
+```bash
+gh-recap completion bash --help
+gh-recap completion zsh --help
+gh-recap completion fish --help
+gh-recap completion powershell --help
+```
 
 ## 收集范围（以及明确不做的事）
 
@@ -97,62 +122,63 @@ gh recap --org my-org --repo owner/name --user octocat
 配置文件位置依次是 `$GH_RECAP_CONFIG`、`$XDG_CONFIG_HOME/gh-recap/config.yaml`、`~/.config/gh-recap/config.yaml`。命令行参数覆盖文件里的值。
 
 ```bash
-gh recap --config-init
-gh recap --config ~/dotfiles/gh-recap.yaml --config-init
-gh recap --config-init --overwrite
+gh-recap config init
+gh-recap config init --config ~/dotfiles/gh-recap.yaml
+gh-recap config init --overwrite
+gh-recap config path
 ```
 
-`--config-init` 会写出一份带英文注释的 YAML，内容是当前默认值（style `code,receipt,terminal`，theme `light,dark`，`--poster-outdir`，`--public` 等）。`timezone` 会写成当前系统的 IANA 时区；手写配置里留空则用系统时区。文件已存在时不会覆盖，除非加上 `--overwrite`。
+`config init` 会写出一份带英文注释的 YAML，内容是当前默认值（style `code,receipt,terminal`，theme `light,dark`，`outdir`，`public` 等）。`timezone` 会写成当前系统的 IANA 时区；手写配置里留空则用系统时区。文件已存在时不会覆盖，除非加上 `--overwrite`。
 
-## 海报模式（`--poster`）
+## 海报模式（`gh-recap poster`）
 
-从 GitHub 活动，或从已保存的 `gh recap --json` 输出，生成可分享的 SVG 或 Retina PNG。
+从 GitHub 活动，或从已保存的 `gh-recap --json` 输出，生成可分享的 SVG 或 Retina PNG。
 
 ```bash
 # 今天的活动，默认 receipt 风格、light 主题
-gh recap --poster
+gh-recap poster
 
-# 指定风格和主题；格式从 --poster-outdir 的扩展名推断
-gh recap --yesterday --poster --poster-style terminal --poster-theme dark --poster-outdir recap.png
-gh recap --days 7 --poster --poster-style code --poster-outdir weekly.svg
+# 指定风格和主题；格式从 --out 的扩展名推断
+gh-recap poster --yesterday --style terminal --theme dark --out recap.png
+gh-recap poster --days 7 --style code --out weekly.svg
 
 # 目录里会放带日期的文件名：tmp/gh-recap-<date>.png
-gh recap --poster --yesterday --poster-outdir tmp
+gh-recap poster --yesterday --out tmp
 
 # 一次拉取，写出每种 style 和 theme。目录里每种组合一个文件。
 # 默认的 receipt 和 light 也会写进文件名，方便区分：
 # tmp/gh-recap-<date>-receipt-light.png、...-code-dark.png，以此类推。
 # 只出一张、没有额外 style 或 theme 时，文件名仍是 gh-recap-<date>.png。
-gh recap --poster --yesterday --poster-style all --poster-theme all --poster-outdir tmp
+gh-recap poster --yesterday --style all --theme all --out tmp
 
 # 活动很多时，每个仓库最多 4 条、最多 6 个仓库，其余收成 "+N more"
-gh recap --yesterday --poster --poster-short
+gh-recap poster --yesterday --short
 
 # 自定义标题
-gh recap --poster --poster-title "Weekly Ship Log"
+gh-recap poster --title "Weekly Ship Log"
 
 # 从保存的 JSON 或管道渲染
-gh recap --json > recap.json && gh recap --poster-input recap.json --poster-outdir recap.png
-gh recap --json | gh recap --poster-input - --poster-outdir recap.png
+gh-recap --json > recap.json && gh-recap poster --input recap.json --out recap.png
+gh-recap --json | gh-recap poster --input - --out recap.png
 ```
 
-| Flag              | Values                                       | Default                        |
-| ----------------- | -------------------------------------------- | ------------------------------ |
-| `--poster-style`  | `code`, `receipt`, `terminal`, `all`（可重复） | `receipt`                      |
-| `--poster-theme`  | `light`, `dark`, `all`（可重复）               | `light`                        |
-| `--poster-outdir` | `*.svg`、`*.png`、目录，或 `-`                   | `gh-recap-<date>.png`          |
-| `--poster-format` | `svg`, `png`                                 | 从 `--poster-outdir` 推断，否则 png |
-| `--poster-input`  | gh-recap JSON 文件，或 `-`                     | 现场收集活动                       |
-| `--poster-title`  | 任意文本                                       | 该风格自己的标题                     |
-| `--poster-short`  | 开关                                         | 关闭（全部列出）                     |
+| Flag       | Values                                         | Default                      |
+| ---------- | ---------------------------------------------- | ---------------------------- |
+| `--style`  | `code`, `receipt`, `terminal`, `all`（可重复） | `receipt`                    |
+| `--theme`  | `light`, `dark`, `all`（可重复）               | `light`                      |
+| `--out`    | `*.svg`、`*.png`、目录，或 `-`                 | `gh-recap-<date>.png`        |
+| `--format` | `svg`, `png`                                   | 从 `--out` 推断，否则 png    |
+| `--input`  | gh-recap JSON 文件，或 `-`                     | 现场收集活动                 |
+| `--title`  | 任意文本                                       | 该风格自己的标题             |
+| `--short`  | 开关                                           | 关闭（全部列出）             |
 
 风格：
 
 - `receipt`：720px 热敏小票，锯齿边缘、diff 合计和条形码。
 - `code`：1200px 编辑器窗口里的 TypeScript 片段。
-- `terminal`：1200px 终端窗口，把 `gh recap` 输出画成树。
+- `terminal`：1200px 终端窗口，把 `gh-recap` 输出画成树。
 
-任意 `--poster-*` 参数都会带上 `--poster`。海报使用系统等宽字体（`JetBrains Mono`、`SF Mono`、`Menlo`、`Consolas`）和系统 emoji 字体。
+海报使用系统等宽字体（`JetBrains Mono`、`SF Mono`、`Menlo`、`Consolas`）和系统 emoji 字体。
 
 > **PNG 导出：** SVG 由纯 Go 生成，没有运行时依赖。导出 `.png` 会使用 `PATH` 里第一个可用的渲染器（`resvg`、`rsvg-convert`、`inkscape` 或 `magick`）。这些渲染器会把彩色 emoji 画成空白或黑色，所以安装了 Noto Color Emoji 时，会先把彩色位图嵌进 SVG 再栅格化。
 
