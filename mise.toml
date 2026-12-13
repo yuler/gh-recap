@@ -1,5 +1,7 @@
 [tools]
 go = "1.27.4"
+# Interactive CLI prompts used by scripts/prototypes.sh
+gum = "0.17.0"
 
 [tasks.dev]
 description = "Run gh-recap locally (pass flags after the task name)"
@@ -19,6 +21,10 @@ run = [
   "go vet ./...",
   "go test ./...",
 ]
+
+[tasks.prototypes]
+description = "Select a prototype under prototypes/ and open it in the browser (accepts optional name)"
+run = "./scripts/prototypes.sh"
 
 [tasks."cli:status"]
 description = "Show whether gh-recap is local, production, or missing"
