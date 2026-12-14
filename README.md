@@ -45,14 +45,19 @@ Every `gh-recap ...` command below also works identically as `gh recap ...`.
 - Either `GH_TOKEN` / `GITHUB_TOKEN` in your environment, or an authenticated [GitHub CLI](https://cli.github.com) (`gh auth login`)
 - A PNG renderer when the poster format is PNG: `resvg`, `rsvg-convert`, `inkscape`, or `magick`
 
-Markdown, JSON, and SVG posters do not need a renderer. `config`, `completion`, `version`, and `upgrade` do not need `gh`.
+Markdown, JSON, and SVG posters do not need a renderer. `config`, `skill`, `completion`, `version`, and `upgrade` do not need `gh`.
 
 ## AI Agent Skill
 
-`gh-recap` ships with a companion [Agent Skill](./skills/gh-recap/SKILL.md) so your AI coding agent (Claude Code, Cursor, Codex, OpenCode, Antigravity, etc.) can collect and summarize your GitHub activity on demand.
+`gh-recap` ships with a companion [Agent Skill](./skills/gh-recap/SKILL.md) installed directly via Go (no Node.js / `npx` required) across agent environments (`~/.agents/skills/gh-recap`, `~/.gemini/config/skills/gh-recap`, `~/.claude/skills/gh-recap`):
 
 ```bash
-npx skills add yuler/gh-recap
+gh-recap skill install
+# Optionally pin a branch, tag, or commit:
+gh-recap skill install --ref main
+# Check status or uninstall:
+gh-recap skill status
+gh-recap skill uninstall
 ```
 
 Once installed, ask your agent in natural language:
