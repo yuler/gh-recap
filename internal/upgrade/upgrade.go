@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 )
 
@@ -28,24 +29,32 @@ const (
 type Options struct {
 	CurrentVersion string
 	Force          bool
+	CheckOnly      bool
 	GOOS           string
 	GOARCH         string
 	ExecutablePath string
 	Repo           string
 	APIBase        string
 	HTTPClient     *http.Client
+	Reporter       Reporter
+	OnResolved     func(Result)
 }
 
 // Result describes the outcome of an upgrade check or replacement.
 type Result struct {
-	FromVersion string
-	ToVersion   string
-	Upgraded    bool
-	AssetName   string
+	FromVersion    string
+	ToVersion      string
+	HasUpdate      bool
+	Upgraded       bool
+	AssetName      string
+	ExecutablePath string
+	CompareURL     string
+	ReleaseURL     string
 }
 
 type githubRelease struct {
 	TagName string        `json:"tag_name"`
+	HTMLURL string        `json:"html_url"`
 	Assets  []githubAsset `json:"assets"`
 }
 
@@ -106,12 +115,24 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		return Result{}, err
 	}
 
-	res := Result{
-		FromVersion: opts.CurrentVersion,
-		ToVersion:   rel.TagName,
-		AssetName:   ArchiveName(opts.GOOS, opts.GOARCH),
+	releaseURL := rel.HTMLURL
+	if releaseURL == "" {
+		releaseURL = fmt.Sprintf("https://github.com/%s/releases/tag/%s", opts.Repo, rel.TagName)
 	}
-	if !opts.Force && normalizeVersion(opts.CurrentVersion) == normalizeVersion(rel.TagName) {
+	hasUpdate := Newer(opts.CurrentVersion, rel.TagName)
+	res := Result{
+		FromVersion:    opts.CurrentVersion,
+		ToVersion:      rel.TagName,
+		HasUpdate:      hasUpdate,
+		AssetName:      ArchiveName(opts.GOOS, opts.GOARCH),
+		ExecutablePath: opts.ExecutablePath,
+		CompareURL:     CompareURL(opts.Repo, opts.CurrentVersion, rel.TagName),
+		ReleaseURL:     releaseURL,
+	}
+	if opts.OnResolved != nil {
+		opts.OnResolved(res)
+	}
+	if opts.CheckOnly || (!opts.Force && !hasUpdate) {
 		return res, nil
 	}
 
@@ -124,7 +145,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		return res, fmt.Errorf("release %s does not contain checksums.txt", rel.TagName)
 	}
 
-	checksumsData, err := downloadBytes(ctx, opts.HTTPClient, checksumsURL)
+	checksumsData, err := downloadBytes(ctx, opts.HTTPClient, checksumsURL, nil)
 	if err != nil {
 		return res, fmt.Errorf("download checksums.txt: %w", err)
 	}
@@ -133,11 +154,13 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		return res, err
 	}
 
-	archiveData, err := downloadBytes(ctx, opts.HTTPClient, archiveURL)
+	reportStep(opts.Reporter, fmt.Sprintf("Downloading %s", res.AssetName))
+	archiveData, err := downloadBytes(ctx, opts.HTTPClient, archiveURL, opts.Reporter)
 	if err != nil {
 		return res, fmt.Errorf("download %s: %w", res.AssetName, err)
 	}
 
+	reportStep(opts.Reporter, "Verifying SHA256 checksum")
 	actualSum := sha256.Sum256(archiveData)
 	actualHash := hex.EncodeToString(actualSum[:])
 	if !strings.EqualFold(actualHash, expectedHash) {
@@ -148,16 +171,77 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if opts.GOOS == "windows" {
 		binName = "gh-recap.exe"
 	}
+	reportStep(opts.Reporter, fmt.Sprintf("Extracting %s", binName))
 	binData, err := extractBinary(archiveData, res.AssetName, binName)
 	if err != nil {
 		return res, fmt.Errorf("extract %s: %w", res.AssetName, err)
 	}
 
+	reportStep(opts.Reporter, fmt.Sprintf("Replacing %s", opts.ExecutablePath))
 	if err := replaceBinary(opts.ExecutablePath, binData, opts.GOOS); err != nil {
 		return res, err
 	}
 	res.Upgraded = true
 	return res, nil
+}
+
+// Newer reports whether latest is a higher X.Y.Z than current.
+// An unparsable current version (e.g. "dev") counts as older.
+func Newer(current, latest string) bool {
+	l, ok := parseSemver(latest)
+	if !ok {
+		return normalizeVersion(current) != normalizeVersion(latest)
+	}
+	c, ok := parseSemver(current)
+	if !ok {
+		return true
+	}
+	for i := range l {
+		if l[i] != c[i] {
+			return l[i] > c[i]
+		}
+	}
+	return false
+}
+
+// CompareURL returns the GitHub compare URL from current to latest.
+// Empty when current is not a release semver or matches latest.
+func CompareURL(repo, current, latest string) string {
+	if _, ok := parseSemver(current); !ok {
+		return ""
+	}
+	if _, ok := parseSemver(latest); !ok {
+		return ""
+	}
+	c := normalizeVersion(current)
+	l := normalizeVersion(latest)
+	if c == l {
+		return ""
+	}
+	if repo == "" {
+		repo = defaultRepo
+	}
+	return fmt.Sprintf("https://github.com/%s/compare/v%s...v%s", repo, c, l)
+}
+
+func parseSemver(v string) ([3]int, bool) {
+	var out [3]int
+	v = normalizeVersion(v)
+	if i := strings.IndexAny(v, "-+"); i >= 0 {
+		v = v[:i]
+	}
+	parts := strings.Split(v, ".")
+	if len(parts) != 3 {
+		return out, false
+	}
+	for i, p := range parts {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return out, false
+		}
+		out[i] = n
+	}
+	return out, true
 }
 
 func normalizeVersion(v string) string {
@@ -211,7 +295,7 @@ func findAssetURL(assets []githubAsset, name string) string {
 	return ""
 }
 
-func downloadBytes(ctx context.Context, client *http.Client, url string) ([]byte, error) {
+func downloadBytes(ctx context.Context, client *http.Client, url string, rep Reporter) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -225,7 +309,14 @@ func downloadBytes(ctx context.Context, client *http.Client, url string) ([]byte
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	return io.ReadAll(resp.Body)
+	var buf bytes.Buffer
+	pw := &progressWriter{rep: rep, total: resp.ContentLength}
+	_, err = io.Copy(io.MultiWriter(&buf, pw), resp.Body)
+	reportProgressDone(rep)
+	if err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 func parseChecksum(data []byte, assetName string) (string, error) {

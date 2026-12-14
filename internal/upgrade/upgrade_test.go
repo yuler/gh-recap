@@ -162,6 +162,55 @@ func TestRunRejectsBadChecksum(t *testing.T) {
 	}
 }
 
+func TestRunCheckOnlyAndCompareURL(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(githubRelease{
+			TagName: "v2.1.0",
+			HTMLURL: "https://github.com/yuler/gh-recap/releases/tag/v2.1.0",
+		})
+	}))
+	defer srv.Close()
+
+	var resolved Result
+	res, err := Run(context.Background(), Options{
+		CurrentVersion: "v2.0.0",
+		CheckOnly:      true,
+		GOOS:           "linux",
+		GOARCH:         "amd64",
+		ExecutablePath: filepath.Join(t.TempDir(), "gh-recap"),
+		APIBase:        srv.URL,
+		HTTPClient:     srv.Client(),
+		OnResolved:     func(r Result) { resolved = r },
+	})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if res.Upgraded {
+		t.Fatalf("expected Upgraded=false in CheckOnly mode")
+	}
+	if !res.HasUpdate || !resolved.HasUpdate {
+		t.Fatalf("expected HasUpdate=true, got %+v", res)
+	}
+	wantCompare := "https://github.com/yuler/gh-recap/compare/v2.0.0...v2.1.0"
+	if res.CompareURL != wantCompare {
+		t.Fatalf("CompareURL = %q, want %q", res.CompareURL, wantCompare)
+	}
+}
+
+func TestReporterReportsSteps(t *testing.T) {
+	var buf bytes.Buffer
+	rep := NewReporter(&buf, false)
+	rep.Step("Downloading asset")
+	rep.Progress(512, 1024)
+	rep.ProgressDone()
+	rep.Step("Verifying SHA256 checksum")
+
+	want := "==> Downloading asset\n==> Verifying SHA256 checksum\n"
+	if buf.String() != want {
+		t.Fatalf("got %q, want %q", buf.String(), want)
+	}
+}
+
 func makeTarGz(t *testing.T, name string, content []byte) []byte {
 	t.Helper()
 	var buf bytes.Buffer
