@@ -45,14 +45,19 @@ gh extension install yuler/gh-recap
 - 环境变量 `GH_TOKEN` / `GITHUB_TOKEN`，或已登录的 [GitHub CLI](https://cli.github.com)（`gh auth login`）
 - 海报格式为 PNG 时，`PATH` 里需要 `resvg`、`rsvg-convert`、`inkscape`、`magick` 之一
 
-Markdown、JSON 和 SVG 海报不需要渲染器。`config`、`completion`、`version`、`upgrade` 不需要 `gh`。
+Markdown、JSON 和 SVG 海报不需要渲染器。`config`、`skill`、`completion`、`version`、`upgrade` 不需要 `gh`。
 
 ## AI Agent Skill
 
-仓库里带了一份 [Agent Skill](./skills/gh-recap/SKILL.md)，Claude Code、Cursor、Codex、OpenCode、Antigravity 等可以按需收集并总结 GitHub 活动。
+仓库里带了一份 [Agent Skill](./skills/gh-recap/SKILL.md)，支持用 Go 直接下载安装（无需 Node.js / `npx`）到全局 Agent 目录（`~/.agents/skills/gh-recap`、`~/.gemini/config/skills/gh-recap`、`~/.claude/skills/gh-recap`）：
 
 ```bash
-npx skills add yuler/gh-recap
+gh-recap skill install
+# 可选指定分支、tag 或 commit：
+gh-recap skill install --ref main
+# 查看安装状态或卸载：
+gh-recap skill status
+gh-recap skill uninstall
 ```
 
 安装后可以直接说：

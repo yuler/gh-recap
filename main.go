@@ -46,7 +46,7 @@ func newRootCmd() *cobra.Command {
 		Long: "Collect, deduplicate, and structure your GitHub activity across all repos,\n" +
 			"or render it into a shareable poster image.\n\n" +
 			"Works both standalone (`gh-recap`) and as a GitHub CLI extension (`gh recap`).\n\n" +
-			"AI Agent Skill:\n  npx skills add yuler/gh-recap",
+			"AI Agent Skill:\n  gh-recap skill install",
 		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -93,6 +93,7 @@ func newRootCmd() *cobra.Command {
 	cmd.AddCommand(
 		newPosterCmd(&configPath),
 		newConfigCmd(&configPath),
+		newSkillCmd(),
 		newUpgradeCmd(),
 		newVersionCmd(),
 	)

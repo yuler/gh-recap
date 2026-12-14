@@ -80,6 +80,26 @@ func TestCompletionSubcommandAndFlagCompletions(t *testing.T) {
 	}
 }
 
+func TestSkillStatusSubcommand(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+
+	stdout := captureStdout(t, func() {
+		if err := run([]string{"skill", "status"}); err != nil {
+			t.Fatalf("run(skill status): %v", err)
+		}
+	})
+	for _, want := range []string{
+		"TARGET LOCATION",
+		"~/.agents/skills/gh-recap",
+		"~/.gemini/config/skills/gh-recap",
+		"~/.claude/skills/gh-recap",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("skill status output missing %q:\n%s", want, stdout)
+		}
+	}
+}
+
 func TestLegacyFlagsRemoved(t *testing.T) {
 	for _, args := range [][]string{
 		{"--poster"},
