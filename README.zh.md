@@ -84,10 +84,11 @@ gh-recap --since 2026-12-01 --until 2026-12-07
 gh-recap --json
 gh-recap --include-files
 gh-recap --public
+gh-recap --mask-private
 gh-recap --org my-org --repo owner/name --user octocat
 ```
 
-`--public` 只读公开仓库。默认读取公开和私有仓库。
+`--public` 只读公开仓库；`--mask-private` 会保留私有仓库及统计数据（数量、`+add/-del` 等），但对仓库名、标题、URL 等敏感内容脱敏打码（海报中渲染为深浅错落的马赛克像素块）。默认完整读取公开和私有仓库。
 
 ### Shell 自动补全
 
@@ -158,6 +159,9 @@ gh-recap poster --yesterday --style all --theme all --out tmp
 
 # 活动很多时，每个仓库最多 4 条、最多 6 个仓库，其余收成 "+N more"
 gh-recap poster --yesterday --short
+
+# 分享海报时保留私有仓库统计，但对敏感名称和标题打码
+gh-recap poster --yesterday --mask-private --out recap.png
 
 # 自定义标题
 gh-recap poster --title "Weekly Ship Log"

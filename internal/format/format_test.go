@@ -152,6 +152,51 @@ func TestMarkdownAggregatesReleases(t *testing.T) {
 	}
 }
 
+func TestMarkdownOmitsEmptyURLs(t *testing.T) {
+	recap := &model.Recap{
+		User: "yuler",
+		Repos: []model.RepoActivity{
+			{
+				NameWithOwner: "yuler/s▓▒░▓▒",
+				IsPrivate:     true,
+				PullRequests: []model.PullRequest{
+					{Number: 12, Title: "feat: ▓▒░▓▒", State: "MERGED", Additions: 10, Deletions: 2, ChangedFiles: 1, CommitCount: 1},
+				},
+				Reviews: []model.ReviewActivity{
+					{PRNumber: 9, PRTitle: "fix: ▒░▓▒", PRAuthor: "a▓▒░", State: "APPROVED"},
+				},
+				Issues: []model.Issue{
+					{Number: 3, Title: "▓▒░▓▒", State: "OPEN"},
+				},
+				Releases: []model.Release{
+					{TagName: "v1.0.0", Name: "▓▒░▓▒"},
+				},
+			},
+		},
+	}
+	recap.ComputeSummary()
+
+	var buf bytes.Buffer
+	if err := Markdown(&buf, recap, Options{}); err != nil {
+		t.Fatalf("Markdown failed: %v", err)
+	}
+	out := buf.String()
+	if strings.Contains(out, "](") {
+		t.Fatalf("expected no markdown links when URLs are empty:\n%s", out)
+	}
+	for _, want := range []string{
+		"## yuler/s▓▒░▓▒ `private`",
+		"- **#12** `MERGED` **feat: ▓▒░▓▒**",
+		"- `APPROVED` #9 fix: ▒░▓▒ · @a▓▒░",
+		"- `OPEN` #3 ▓▒░▓▒",
+		"- v1.0.0 — ▓▒░▓▒",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("markdown missing %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestMarkdownWarningsFooter(t *testing.T) {
 	recap := &model.Recap{
 		User:     "yuler",

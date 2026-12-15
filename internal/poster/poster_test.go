@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/yuler/gh-recap/internal/model"
 )
@@ -369,17 +370,61 @@ func TestCommand(t *testing.T) {
 		{CommandFlags{Yesterday: true, User: "@me"}, "gh-recap poster --yesterday"},
 		{CommandFlags{Days: 7, User: "octocat", Org: "acme"}, "gh-recap poster --days 7 --user octocat --org acme"},
 		{CommandFlags{Yesterday: true, User: "@me", Public: true}, "gh-recap poster --yesterday --public"},
+		{CommandFlags{Yesterday: true, User: "@me", Org: "yuler", MaskPrivate: true, ResolvedUser: "yuler"}, "gh-recap poster --yesterday --org yuler --mask-private"},
 	}
 	for _, tc := range tests {
 		if got := Command(tc.flags); got != tc.want {
 			t.Errorf("Command(%+v) = %q, want %q", tc.flags, got, tc.want)
 		}
 	}
+	masked := Command(CommandFlags{User: "@me", Org: "secret-corp", Repo: "secret-corp/internal-api", MaskPrivate: true, ResolvedUser: "yuler"})
+	for _, bad := range []string{"secret-corp", "internal-api"} {
+		if strings.Contains(masked, bad) {
+			t.Errorf("Command with MaskPrivate leaked %q: %q", bad, masked)
+		}
+	}
+	if !strings.Contains(masked, "--mask-private") {
+		t.Errorf("Command missing --mask-private: %q", masked)
+	}
 	if got := InputCommand("/tmp/x/recap.json"); got != "gh-recap poster --input recap.json" {
 		t.Errorf("InputCommand = %q", got)
 	}
 	if got := InputCommand("-"); got != "gh-recap poster --input -" {
 		t.Errorf("InputCommand(-) = %q", got)
+	}
+}
+
+func TestRenderMaskedMosaicAllStyles(t *testing.T) {
+	r := &model.Recap{
+		User:     "yuler",
+		From:     time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC),
+		To:       time.Date(2026, 12, 15, 23, 59, 59, 0, time.UTC),
+		Timezone: "Asia/Shanghai",
+		Repos: []model.RepoActivity{
+			{
+				NameWithOwner: "yuler/s▓▒░▓▒░",
+				IsPrivate:     true,
+				PullRequests: []model.PullRequest{
+					{Number: 12, Title: "✨ ▓▒░▓▒ ▒░▓▒", State: "MERGED", Additions: 80, Deletions: 12},
+				},
+			},
+		},
+	}
+	r.ComputeSummary()
+
+	for _, style := range AllStyles() {
+		for _, theme := range AllThemes() {
+			svg := Render(r, Options{Style: style, Theme: theme, Command: "gh-recap poster --mask-private"})
+			if err := validateXML(svg); err != nil {
+				t.Fatalf("%s/%s invalid XML: %v", style, theme, err)
+			}
+			if bytes.Contains(svg, []byte("▓")) || bytes.Contains(svg, []byte("▒")) || bytes.Contains(svg, []byte("░")) {
+				t.Fatalf("%s/%s rendered raw block chars instead of mosaic rects", style, theme)
+			}
+			if !bytes.Contains(svg, []byte(`fill-opacity="0.07"`)) {
+				t.Fatalf("%s/%s missing mosaic tiles", style, theme)
+			}
+		}
 	}
 }
 

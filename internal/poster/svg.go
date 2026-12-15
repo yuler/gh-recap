@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/mattn/go-runewidth"
+	"github.com/yuler/gh-recap/internal/redact"
 )
 
 const fontStack = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace"
@@ -38,8 +39,8 @@ func (s *svg) printf(format string, args ...any) { fmt.Fprintf(&s.body, format, 
 // text writes one line of text. anchor is "start", "middle", or "end"; attrs is
 // appended verbatim (e.g. letter-spacing or font-weight).
 func (s *svg) text(x, y, size float64, anchor, attrs string, spans ...span) {
-	if hasEmoji(spans) && emojiAvailable(spans) {
-		s.textWithEmoji(x, y, size, anchor, attrs, spans...)
+	if hasMask(spans) || (hasEmoji(spans) && emojiAvailable(spans)) {
+		s.textSegmented(x, y, size, anchor, attrs, spans...)
 		return
 	}
 	fmt.Fprintf(&s.body, `<text x="%s" y="%s" font-size="%s" xml:space="preserve"`, f(x), f(y), f(size))
@@ -74,10 +75,9 @@ func (s *svg) text(x, y, size float64, anchor, attrs string, spans ...span) {
 	s.body.WriteString("</text>\n")
 }
 
-// textWithEmoji places each emoji bitmap in a 2-cell slot and continues the line
-// from there. rsvg/cairo cannot paint Noto Color Emoji's CBDT glyphs (they come
-// out blank or as black silhouettes); the font already stores a color PNG per glyph.
-func (s *svg) textWithEmoji(x, y, size float64, anchor, attrs string, spans ...span) {
+// textSegmented places emoji bitmaps and mosaic mask tiles inline while keeping
+// plain text runs aligned to the monospace cell grid.
+func (s *svg) textSegmented(x, y, size float64, anchor, attrs string, spans ...span) {
 	width := 0.0
 	for _, sp := range spans {
 		width += textW(sp.text, size)
@@ -92,25 +92,122 @@ func (s *svg) textWithEmoji(x, y, size float64, anchor, attrs string, spans ...s
 		if sp.text == "" {
 			continue
 		}
-		for _, run := range emojiRuns(sp.text) {
-			if !run.emoji {
+		for _, run := range segmentRuns(sp.text) {
+			switch run.kind {
+			case runMask:
+				s.drawMaskRun(x, y, size, sp.fill, run.text)
+				x += textW(run.text, size)
+			case runEmoji:
+				for _, r := range run.text {
+					if r == 0xFE0F || r == 0x200D || (r >= 0x1F3FB && r <= 0x1F3FF) {
+						continue
+					}
+					if g := emojiFor(r); g != nil {
+						s.drawEmoji(x, y, size, g)
+					} else {
+						s.writePiece(x, y, size, attrs, sp, string(r))
+					}
+					x += textW(string(r), size)
+				}
+			default:
 				s.writePiece(x, y, size, attrs, sp, run.text)
 				x += textW(run.text, size)
-				continue
-			}
-			for _, r := range run.text {
-				if r == 0xFE0F || r == 0x200D || (r >= 0x1F3FB && r <= 0x1F3FF) {
-					continue
-				}
-				if g := emojiFor(r); g != nil {
-					s.drawEmoji(x, y, size, g)
-				} else {
-					s.writePiece(x, y, size, attrs, sp, string(r))
-				}
-				x += textW(string(r), size)
 			}
 		}
 	}
+}
+
+// drawMaskRun renders a contiguous run of redaction block characters (▓▒░) as
+// a 2-row staggered semi-transparent pixel mosaic matching the span's colour.
+func (s *svg) drawMaskRun(x, baselineY, size float64, fill, run string) {
+	runes := []rune(run)
+	if len(runes) == 0 {
+		return
+	}
+	cw := size * cellW
+	totalW := float64(len(runes)) * cw
+	topY := baselineY - 0.72*size
+	bandH := 0.78 * size
+	// Faint unifying backdrop so the redacted word holds a cohesive silhouette.
+	s.rect(x, topY, totalW, bandH, 1.5, fill, `fill-opacity="0.07"`)
+
+	gap := 0.75
+	rh := (bandH - gap) / 2
+	tw := cw - gap
+	if tw < 1.5 {
+		tw = cw
+	}
+	y0 := topY
+	y1 := topY + rh + gap
+
+	for i, r := range runes {
+		cx := x + float64(i)*cw + gap/2
+		topOp, botOp := maskTileOpacity(r, i)
+		s.rect(cx, y0, tw, rh, 0.7, fill, fmt.Sprintf(`fill-opacity="%s"`, f(topOp)))
+		s.rect(cx, y1, tw, rh, 0.7, fill, fmt.Sprintf(`fill-opacity="%s"`, f(botOp)))
+	}
+}
+
+func maskTileOpacity(r rune, idx int) (top, bottom float64) {
+	switch r {
+	case '▓':
+		top, bottom = 0.58, 0.28
+	case '▒':
+		top, bottom = 0.38, 0.17
+	default: // '░'
+		top, bottom = 0.22, 0.09
+	}
+	if idx%2 == 1 {
+		top, bottom = bottom, top
+	}
+	return top, bottom
+}
+
+func hasMask(spans []span) bool {
+	for _, sp := range spans {
+		for _, r := range sp.text {
+			if redact.IsMaskRune(r) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+type runKind int
+
+const (
+	runPlain runKind = iota
+	runEmoji
+	runMask
+)
+
+type segRun struct {
+	text string
+	kind runKind
+}
+
+func segmentRuns(s string) []segRun {
+	var runs []segRun
+	for _, r := range s {
+		k := runPlain
+		switch {
+		case redact.IsMaskRune(r):
+			k = runMask
+		case isEmoji(r):
+			k = runEmoji
+		}
+		joiner := r == 0xFE0F || r == 0x200D || (r >= 0x1F3FB && r <= 0x1F3FF)
+		if joiner && len(runs) > 0 && runs[len(runs)-1].kind == runEmoji {
+			k = runEmoji
+		}
+		if len(runs) > 0 && runs[len(runs)-1].kind == k {
+			runs[len(runs)-1].text += string(r)
+			continue
+		}
+		runs = append(runs, segRun{string(r), k})
+	}
+	return runs
 }
 
 func (s *svg) writePiece(x, y, size float64, attrs string, sp span, text string) {

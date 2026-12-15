@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/yuler/gh-recap/internal/redact"
 )
 
 // CommandFlags are the window and filter flags echoed in the command line shown by
@@ -16,6 +18,8 @@ type CommandFlags struct {
 	User         string // omitted when empty or the default "@me"
 	Org, Repo    string
 	Public       bool
+	MaskPrivate  bool
+	ResolvedUser string // resolved GitHub login for preserving self owner when masking
 }
 
 // Command rebuilds `gh-recap poster ...` from the flags that were passed.
@@ -38,10 +42,26 @@ func Command(c CommandFlags) string {
 	if c.User != "@me" {
 		opt("--user", c.User)
 	}
-	opt("--org", c.Org)
-	opt("--repo", c.Repo)
+	org, repo := c.Org, c.Repo
+	if c.MaskPrivate {
+		selfUser := c.ResolvedUser
+		if selfUser == "" && c.User != "@me" {
+			selfUser = c.User
+		}
+		if org != "" {
+			org = redact.Owner(org, selfUser)
+		}
+		if repo != "" {
+			repo = redact.RepoName(repo, selfUser)
+		}
+	}
+	opt("--org", org)
+	opt("--repo", repo)
 	if c.Public {
 		parts = append(parts, "--public")
+	}
+	if c.MaskPrivate {
+		parts = append(parts, "--mask-private")
 	}
 	return strings.Join(parts, " ")
 }

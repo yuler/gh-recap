@@ -18,6 +18,7 @@ const EnvConfigPath = "GH_RECAP_CONFIG"
 // File is the on-disk gh-recap configuration. Zero values match the CLI defaults.
 type File struct {
 	Public            bool   `yaml:"public"`
+	MaskPrivate       bool   `yaml:"mask_private"`
 	User              string `yaml:"user"`
 	Org               string `yaml:"org"`
 	Repo              string `yaml:"repo"`
@@ -49,6 +50,10 @@ const DefaultYAML = `# gh-recap configuration
 
 # Only public repositories. false (default) reads public and private.
 public: false
+
+# Mask private repository names and titles instead of hiding them.
+# Cannot be combined with public: true.
+mask_private: false
 
 # GitHub username. "@me" is the authenticated user.
 user: "@me"
