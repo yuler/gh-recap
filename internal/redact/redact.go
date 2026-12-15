@@ -67,7 +67,7 @@ func MaskPrivate(r *model.Recap) {
 			rev.PRTitle = MaskTitle(rev.PRTitle)
 			rev.PRURL = ""
 			if rev.PRAuthor != "" && !strings.EqualFold(rev.PRAuthor, r.User) {
-				rev.PRAuthor = MaskKeepFirst(rev.PRAuthor)
+				rev.PRAuthor = MaskAll(rev.PRAuthor)
 			}
 		}
 
@@ -96,11 +96,11 @@ func Owner(owner, selfUser string) string {
 	if selfUser != "" && strings.EqualFold(owner, strings.TrimSpace(selfUser)) {
 		return owner
 	}
-	return MaskKeepFirst(owner)
+	return MaskAll(owner)
 }
 
 // RepoName masks a repository name ("owner/repo" or "repo").
-// When owner matches selfUser, owner stays readable and only the repo name is masked.
+// When owner matches selfUser, owner stays readable and the repo name is masked.
 func RepoName(nameWithOwner, selfUser string) string {
 	s := strings.TrimSpace(nameWithOwner)
 	if s == "" {
@@ -108,32 +108,26 @@ func RepoName(nameWithOwner, selfUser string) string {
 	}
 	owner, repo, hasSlash := strings.Cut(s, "/")
 	if !hasSlash {
-		return MaskKeepFirst(s)
+		return MaskAll(s)
 	}
-	return Owner(owner, selfUser) + "/" + MaskKeepFirst(repo)
+	return Owner(owner, selfUser) + "/" + MaskAll(repo)
 }
 
-// MaskKeepFirst keeps the first rune of s (when len >= 2) and replaces the
-// remainder with deterministic mask characters. Single-rune names are masked
-// completely so they do not leak.
-func MaskKeepFirst(s string) string {
+// MaskAll replaces s completely with deterministic mask characters matching its
+// approximate display width (clamped to 3..14 cells).
+func MaskAll(s string) string {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return ""
 	}
-	runes := []rune(s)
-	if len(runes) == 1 {
-		return maskCells(2, s)
-	}
-	rest := string(runes[1:])
-	w := runewidth.StringWidth(rest)
-	if w < 2 {
-		w = 2
+	w := runewidth.StringWidth(s)
+	if w < 3 {
+		w = 3
 	}
 	if w > 14 {
 		w = 14
 	}
-	return string(runes[0]) + maskCells(w, s)
+	return maskCells(w, s)
 }
 
 // MaskTitle preserves a leading emoji and/or conventional-commit type prefix

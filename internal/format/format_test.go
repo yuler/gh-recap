@@ -157,13 +157,13 @@ func TestMarkdownOmitsEmptyURLs(t *testing.T) {
 		User: "yuler",
 		Repos: []model.RepoActivity{
 			{
-				NameWithOwner: "yuler/s▓▒░▓▒",
+				NameWithOwner: "yuler/▓▒░▓▒░",
 				IsPrivate:     true,
 				PullRequests: []model.PullRequest{
 					{Number: 12, Title: "feat: ▓▒░▓▒", State: "MERGED", Additions: 10, Deletions: 2, ChangedFiles: 1, CommitCount: 1},
 				},
 				Reviews: []model.ReviewActivity{
-					{PRNumber: 9, PRTitle: "fix: ▒░▓▒", PRAuthor: "a▓▒░", State: "APPROVED"},
+					{PRNumber: 9, PRTitle: "fix: ▒░▓▒", PRAuthor: "▓▒░▓▒", State: "APPROVED"},
 				},
 				Issues: []model.Issue{
 					{Number: 3, Title: "▓▒░▓▒", State: "OPEN"},
@@ -185,9 +185,9 @@ func TestMarkdownOmitsEmptyURLs(t *testing.T) {
 		t.Fatalf("expected no markdown links when URLs are empty:\n%s", out)
 	}
 	for _, want := range []string{
-		"## yuler/s▓▒░▓▒ `private`",
+		"## yuler/▓▒░▓▒░ `private`",
 		"- **#12** `MERGED` **feat: ▓▒░▓▒**",
-		"- `APPROVED` #9 fix: ▒░▓▒ · @a▓▒░",
+		"- `APPROVED` #9 fix: ▒░▓▒ · @▓▒░▓▒",
 		"- `OPEN` #3 ▓▒░▓▒",
 		"- v1.0.0 — ▓▒░▓▒",
 	} {

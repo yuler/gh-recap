@@ -402,7 +402,7 @@ func TestRenderMaskedMosaicAllStyles(t *testing.T) {
 		Timezone: "Asia/Shanghai",
 		Repos: []model.RepoActivity{
 			{
-				NameWithOwner: "yuler/s▓▒░▓▒░",
+				NameWithOwner: "yuler/▓▒░▓▒░▓▒",
 				IsPrivate:     true,
 				PullRequests: []model.PullRequest{
 					{Number: 12, Title: "✨ ▓▒░▓▒ ▒░▓▒", State: "MERGED", Additions: 80, Deletions: 12},

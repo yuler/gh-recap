@@ -8,45 +8,50 @@ import (
 	"github.com/yuler/gh-recap/internal/model"
 )
 
+func isAllMask(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if !IsMaskRune(r) {
+			return false
+		}
+	}
+	return true
+}
+
 func TestRepoName(t *testing.T) {
 	got := RepoName("yuler/secret-project", "yuler")
-	if !strings.HasPrefix(got, "yuler/s") {
-		t.Fatalf("own repo = %q, want prefix yuler/s", got)
-	}
-	if strings.Contains(got, "secret") || strings.Contains(got, "project") {
-		t.Fatalf("own repo leaked secret text: %q", got)
+	owner, repo, ok := strings.Cut(got, "/")
+	if !ok || owner != "yuler" || !isAllMask(repo) {
+		t.Fatalf("own repo = %q, want yuler/<all-mask>", got)
 	}
 
 	// Case-insensitive match on selfUser
 	gotCase := RepoName("Yuler/secret-project", "yuler")
-	if !strings.HasPrefix(gotCase, "Yuler/s") {
-		t.Fatalf("case-insensitive own repo = %q, want prefix Yuler/s", gotCase)
+	owner, repo, ok = strings.Cut(gotCase, "/")
+	if !ok || owner != "Yuler" || !isAllMask(repo) {
+		t.Fatalf("case-insensitive own repo = %q, want Yuler/<all-mask>", gotCase)
 	}
 
-	// Org repo masks both org and repo
+	// Org repo masks both org and repo completely
 	orgGot := RepoName("acme-corp/internal-api", "yuler")
-	owner, repo, ok := strings.Cut(orgGot, "/")
-	if !ok {
-		t.Fatalf("org repo missing slash: %q", orgGot)
-	}
-	if !strings.HasPrefix(owner, "a") || strings.Contains(owner, "acme") {
-		t.Fatalf("org owner = %q, want masked with leading 'a'", owner)
-	}
-	if !strings.HasPrefix(repo, "i") || strings.Contains(repo, "internal") {
-		t.Fatalf("org repo = %q, want masked with leading 'i'", repo)
+	owner, repo, ok = strings.Cut(orgGot, "/")
+	if !ok || !isAllMask(owner) || !isAllMask(repo) {
+		t.Fatalf("org repo = %q, want <all-mask>/<all-mask>", orgGot)
 	}
 
 	// Repo without slash
 	bare := RepoName("secret-app", "yuler")
-	if !strings.HasPrefix(bare, "s") || strings.Contains(bare, "secret") {
-		t.Fatalf("bare repo = %q", bare)
+	if !isAllMask(bare) {
+		t.Fatalf("bare repo = %q, want all-mask", bare)
 	}
 }
 
-func TestMaskKeepFirstSingleRune(t *testing.T) {
-	got := MaskKeepFirst("x")
-	if strings.Contains(got, "x") {
-		t.Fatalf("single-rune name should not leak: %q", got)
+func TestMaskAllShort(t *testing.T) {
+	got := MaskAll("x")
+	if !isAllMask(got) || len([]rune(got)) < 3 {
+		t.Fatalf("short name = %q, want >=3 mask runes", got)
 	}
 }
 
@@ -201,7 +206,7 @@ func TestMaskPrivate(t *testing.T) {
 		t.Fatalf("direct commit not properly masked: %+v", priv.DirectCommits[0])
 	}
 	rev := priv.Reviews[0]
-	if rev.PRURL != "" || strings.Contains(rev.PRTitle, "endpoint") || strings.Contains(rev.PRAuthor, "alice") || !strings.HasPrefix(rev.PRAuthor, "a") {
+	if rev.PRURL != "" || strings.Contains(rev.PRTitle, "endpoint") || !isAllMask(rev.PRAuthor) {
 		t.Fatalf("review not properly masked: %+v", rev)
 	}
 	iss := priv.Issues[0]
