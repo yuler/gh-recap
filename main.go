@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/yuler/gh-recap/internal/format"
 	"github.com/yuler/gh-recap/internal/github"
 	"github.com/yuler/gh-recap/internal/model"
+	"github.com/yuler/gh-recap/internal/redact"
 	"github.com/yuler/gh-recap/internal/ui"
 	"github.com/yuler/gh-recap/internal/window"
 )
@@ -35,6 +37,7 @@ func newRootCmd() *cobra.Command {
 	var (
 		winOpts     window.Options
 		ghOpts      github.Options
+		maskPrivate bool
 		asJSON      bool
 		configPath  string
 		showVersion bool
@@ -59,7 +62,9 @@ func newRootCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			applyCollectConfig(cmd.Flags(), cfg, &ghOpts)
+			if err := applyCollectConfig(cmd.Flags(), cfg, &ghOpts, &maskPrivate); err != nil {
+				return err
+			}
 			ghOpts.Full = ghOpts.Full || ghOpts.IncludeFiles
 
 			if err := deps.RequireAuth(); err != nil {
@@ -73,6 +78,9 @@ func newRootCmd() *cobra.Command {
 				return err
 			}
 			anim.Stop()
+			if maskPrivate {
+				redact.MaskPrivate(recap)
+			}
 
 			if asJSON {
 				return format.JSON(cmd.OutOrStdout(), recap)
@@ -85,7 +93,7 @@ func newRootCmd() *cobra.Command {
 	cmd.PersistentFlags().StringVar(&configPath, "config", "", "Path to the config file (default: ~/.config/gh-recap/config.yaml)")
 
 	cmd.Flags().BoolVarP(&showVersion, "version", "V", false, "Print version and exit")
-	bindCollectFlags(cmd.Flags(), &winOpts, &ghOpts)
+	bindCollectFlags(cmd.Flags(), &winOpts, &ghOpts, &maskPrivate)
 	cmd.Flags().BoolVarP(&asJSON, "json", "j", false, "Output structured JSON instead of Markdown")
 	cmd.Flags().BoolVarP(&ghOpts.Full, "full", "f", false, "Include PR bodies, commit lists, and richer detail (default is simple)")
 	cmd.Flags().BoolVar(&ghOpts.IncludeFiles, "include-files", false, "Include changed file paths on Pull Requests (implies --full)")
@@ -101,7 +109,7 @@ func newRootCmd() *cobra.Command {
 	return cmd
 }
 
-func bindCollectFlags(fs *pflag.FlagSet, winOpts *window.Options, ghOpts *github.Options) {
+func bindCollectFlags(fs *pflag.FlagSet, winOpts *window.Options, ghOpts *github.Options, maskPrivate *bool) {
 	fs.BoolVarP(&winOpts.Yesterday, "yesterday", "y", false, "Collect yesterday's activity (system timezone, or timezone in config)")
 	fs.StringVar(&winOpts.Date, "date", "", "Collect activity for a specific date (YYYY-MM-DD)")
 	fs.IntVar(&winOpts.Days, "days", 0, "Collect activity for the last N days including today")
@@ -111,13 +119,34 @@ func bindCollectFlags(fs *pflag.FlagSet, winOpts *window.Options, ghOpts *github
 	fs.StringVarP(&ghOpts.Org, "org", "o", "", "Filter to a single GitHub organization/owner")
 	fs.StringVarP(&ghOpts.Repo, "repo", "r", "", "Filter to a single repository (name or owner/name)")
 	fs.BoolVar(&ghOpts.PublicOnly, "public", false, "Only read public repositories (default reads public and private)")
+	fs.BoolVar(maskPrivate, "mask-private", false, "Mask private repository names and titles instead of hiding them")
 	fs.BoolVar(&ghOpts.IgnoreBotReleases, "ignore-bot-releases", false, "Exclude bot-authored releases (default includes them)")
 }
 
-// applyCollectConfig fills collection flags the user did not set from the config file.
-func applyCollectConfig(fs *pflag.FlagSet, cfg config.File, ghOpts *github.Options) {
-	if !fs.Changed("public") {
-		ghOpts.PublicOnly = cfg.Public
+// applyCollectConfig fills collection flags the user did not set from the config file
+// and validates mutually exclusive visibility flags (--public vs --mask-private).
+func applyCollectConfig(fs *pflag.FlagSet, cfg config.File, ghOpts *github.Options, maskPrivate *bool) error {
+	pubChanged := fs.Changed("public")
+	maskChanged := fs.Changed("mask-private")
+	if pubChanged && maskChanged && ghOpts.PublicOnly && *maskPrivate {
+		return errors.New("--public and --mask-private cannot be used together")
+	}
+	if !pubChanged {
+		if maskChanged && *maskPrivate {
+			ghOpts.PublicOnly = false
+		} else {
+			ghOpts.PublicOnly = cfg.Public
+		}
+	}
+	if !maskChanged {
+		if pubChanged && ghOpts.PublicOnly {
+			*maskPrivate = false
+		} else {
+			*maskPrivate = cfg.MaskPrivate
+		}
+	}
+	if ghOpts.PublicOnly && *maskPrivate {
+		return errors.New("config has both public and mask_private enabled; choose one")
 	}
 	if !fs.Changed("user") && strings.TrimSpace(cfg.User) != "" {
 		ghOpts.User = cfg.User
@@ -137,6 +166,7 @@ func applyCollectConfig(fs *pflag.FlagSet, cfg config.File, ghOpts *github.Optio
 	if !fs.Changed("ignore-bot-releases") {
 		ghOpts.IgnoreBotReleases = cfg.IgnoreBotReleases
 	}
+	return nil
 }
 
 // collectRecap fetches the recap, feeding progress and warnings to anim.

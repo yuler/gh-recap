@@ -111,3 +111,65 @@ func TestLegacyFlagsRemoved(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicAndMaskPrivateConflict(t *testing.T) {
+	cfgPath := filepath.Join(t.TempDir(), "empty.yaml")
+	if err := os.WriteFile(cfgPath, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"--config", cfgPath, "--public", "--mask-private"}); err == nil {
+		t.Fatal("expected error when --public and --mask-private are both passed")
+	}
+	if err := run([]string{"poster", "--config", cfgPath, "--public", "--mask-private"}); err == nil {
+		t.Fatal("expected error when poster receives both --public and --mask-private")
+	}
+}
+
+func TestPosterInputMaskPrivate(t *testing.T) {
+	dir := t.TempDir()
+	inPath := filepath.Join(dir, "recap.json")
+	outPath := filepath.Join(dir, "out.svg")
+	payload := `{
+  "schema_version": 1,
+  "user": "yuler",
+  "from": "2026-12-15T00:00:00Z",
+  "to": "2026-12-15T23:59:59Z",
+  "timezone": "Asia/Shanghai",
+  "repos": [
+    {
+      "repo": "yuler/gh-recap",
+      "url": "https://github.com/yuler/gh-recap",
+      "is_private": false,
+      "pull_requests": [{"number": 1, "title": "✨ Public PR", "state": "MERGED", "additions": 10, "deletions": 2}]
+    },
+    {
+      "repo": "acme/top-secret-app",
+      "url": "https://github.com/acme/top-secret-app",
+      "is_private": true,
+      "pull_requests": [{"number": 42, "title": "feat(billing): launch secret plan", "state": "MERGED", "additions": 120, "deletions": 35}]
+    }
+  ]
+}`
+	if err := os.WriteFile(inPath, []byte(payload), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"poster", "--input", inPath, "--mask-private", "--format", "svg", "--out", outPath}); err != nil {
+		t.Fatalf("poster --mask-private failed: %v", err)
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svgText := string(raw)
+	for _, secret := range []string{"top-secret-app", "acme", "billing", "secret plan"} {
+		if strings.Contains(svgText, secret) {
+			t.Fatalf("masked poster SVG leaked %q", secret)
+		}
+	}
+	if !strings.Contains(svgText, "yuler/gh-recap") || !strings.Contains(svgText, "Public PR") {
+		t.Fatalf("public repo content missing from masked poster SVG")
+	}
+	if !strings.Contains(svgText, `fill-opacity="0.07"`) {
+		t.Fatalf("expected mosaic tile rectangles in masked poster SVG")
+	}
+}

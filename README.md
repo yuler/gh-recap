@@ -84,10 +84,11 @@ gh-recap --since 2026-12-01 --until 2026-12-07
 gh-recap --json
 gh-recap --include-files
 gh-recap --public
+gh-recap --mask-private
 gh-recap --org my-org --repo owner/name --user octocat
 ```
 
-`--public` reads public repositories only. The default reads public and private repositories.
+`--public` reads public repositories only. `--mask-private` keeps private repositories in the recap with their names, titles, and URLs redacted (rendered as pixel-mosaic tiles on posters) while preserving counts and diff stats. The default reads public and private repositories in full.
 
 ### Shell Completion
 
@@ -158,6 +159,9 @@ gh-recap poster --yesterday --style all --theme all --out tmp
 
 # Busy day: show at most 4 items per repo and 6 repos, folding the rest into "+N more"
 gh-recap poster --yesterday --short
+
+# Shareable poster with private repositories redacted as mosaic tiles
+gh-recap poster --yesterday --mask-private --out recap.png
 
 # Custom heading text
 gh-recap poster --title "Weekly Ship Log"

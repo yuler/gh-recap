@@ -37,6 +37,7 @@ func TestInitWritesCurrentDefaults(t *testing.T) {
 	body := string(text)
 	for _, want := range []string{
 		"public: false",
+		"mask_private: false",
 		"user: \"@me\"",
 		"include_files: false",
 		"style: receipt",

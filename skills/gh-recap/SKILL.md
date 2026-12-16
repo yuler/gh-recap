@@ -75,6 +75,7 @@ gh-recap --since YYYY-MM-DD --until YYYY-MM-DD --json
 gh-recap --org <org> --json
 gh-recap --repo <owner/repo> --json
 gh-recap --public --json
+gh-recap --mask-private --json
 
 # Deeper detail
 gh-recap --yesterday --full --json

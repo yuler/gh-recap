@@ -14,6 +14,7 @@ import (
 	"github.com/yuler/gh-recap/internal/github"
 	"github.com/yuler/gh-recap/internal/model"
 	"github.com/yuler/gh-recap/internal/poster"
+	"github.com/yuler/gh-recap/internal/redact"
 	"github.com/yuler/gh-recap/internal/ui"
 	"github.com/yuler/gh-recap/internal/window"
 )
@@ -22,6 +23,7 @@ func newPosterCmd(configPath *string) *cobra.Command {
 	var (
 		winOpts      window.Options
 		ghOpts       github.Options
+		maskPrivate  bool
 		posterStyles []string
 		posterThemes []string
 		outDir       string
@@ -40,7 +42,9 @@ func newPosterCmd(configPath *string) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			applyCollectConfig(cmd.Flags(), cfg, &ghOpts)
+			if err := applyCollectConfig(cmd.Flags(), cfg, &ghOpts, &maskPrivate); err != nil {
+				return err
+			}
 			applyPosterConfig(cmd.Flags(), cfg, &posterStyles, &posterThemes, &outDir, &posterFormat, &posterTitle, &posterShort)
 
 			return runPoster(posterRunOpts{
@@ -51,6 +55,7 @@ func newPosterCmd(configPath *string) *cobra.Command {
 				posterInput:  posterInput,
 				posterTitle:  posterTitle,
 				short:        posterShort,
+				maskPrivate:  maskPrivate,
 				winOpts:      winOpts,
 				ghOpts:       ghOpts,
 				timezone:     cfg.Timezone,
@@ -66,7 +71,7 @@ func newPosterCmd(configPath *string) *cobra.Command {
 	cmd.Flags().StringVar(&posterInput, "input", "", "Render from a gh-recap JSON file (gh-recap --json output; '-' for stdin)")
 	cmd.Flags().StringVar(&posterTitle, "title", "", "Replace the poster heading text")
 	cmd.Flags().BoolVar(&posterShort, "short", false, "Limit the poster to 4 items per repo and 6 repos")
-	bindCollectFlags(cmd.Flags(), &winOpts, &ghOpts)
+	bindCollectFlags(cmd.Flags(), &winOpts, &ghOpts, &maskPrivate)
 
 	_ = cmd.RegisterFlagCompletionFunc("style", func(_ *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
 		return []string{"receipt", "code", "terminal", "all"}, cobra.ShellCompDirectiveNoFileComp
@@ -89,6 +94,7 @@ type posterRunOpts struct {
 	posterInput  string
 	posterTitle  string
 	short        bool
+	maskPrivate  bool
 	winOpts      window.Options
 	ghOpts       github.Options
 	timezone     string
@@ -139,15 +145,22 @@ func runPoster(o posterRunOpts) error {
 			return fmt.Errorf("poster input %s: %w", o.posterInput, err)
 		}
 		opts.Command = poster.InputCommand(o.posterInput)
+		if o.maskPrivate {
+			redact.MaskPrivate(recap)
+			opts.Command += " --mask-private"
+		}
 	} else {
 		if recap, err = collectRecap(o.winOpts, o.ghOpts, o.timezone, anim); err != nil {
 			return err
+		}
+		if o.maskPrivate {
+			redact.MaskPrivate(recap)
 		}
 		opts.Command = poster.Command(poster.CommandFlags{
 			Yesterday: o.winOpts.Yesterday, Date: o.winOpts.Date, Days: o.winOpts.Days,
 			Since: o.winOpts.Since, Until: o.winOpts.Until,
 			User: o.ghOpts.User, Org: o.ghOpts.Org, Repo: o.ghOpts.Repo,
-			Public: o.ghOpts.PublicOnly,
+			Public: o.ghOpts.PublicOnly, MaskPrivate: o.maskPrivate, ResolvedUser: recap.User,
 		})
 		fromDate := recap.From.Format("2006-01-02")
 		toDate := recap.To.Format("2006-01-02")

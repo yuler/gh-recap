@@ -90,7 +90,7 @@ func buildMarkdown(r *model.Recap, opts Options) string {
 		if repo.IsPrivate {
 			vis = " `private`"
 		}
-		fmt.Fprintf(&b, "## [%s](%s)%s\n\n", repo.NameWithOwner, repo.URL, vis)
+		fmt.Fprintf(&b, "## %s%s\n\n", mdLink(repo.NameWithOwner, repo.URL), vis)
 
 		if len(repo.PullRequests) > 0 {
 			b.WriteString("### Pull Requests\n\n")
@@ -117,7 +117,7 @@ func buildMarkdown(r *model.Recap, opts Options) string {
 				if rev.PRAuthor != "" {
 					author = fmt.Sprintf(" · @%s", rev.PRAuthor)
 				}
-				fmt.Fprintf(&b, "- `%s` [#%d](%s) %s%s\n", rev.State, rev.PRNumber, rev.PRURL, rev.PRTitle, author)
+				fmt.Fprintf(&b, "- `%s` %s %s%s\n", rev.State, mdLink(fmt.Sprintf("#%d", rev.PRNumber), rev.PRURL), rev.PRTitle, author)
 			}
 			b.WriteString("\n")
 		}
@@ -125,7 +125,7 @@ func buildMarkdown(r *model.Recap, opts Options) string {
 		if len(repo.Issues) > 0 {
 			b.WriteString("### Issues\n\n")
 			for _, iss := range repo.Issues {
-				fmt.Fprintf(&b, "- `%s` [#%d](%s) %s\n", iss.State, iss.Number, iss.URL, iss.Title)
+				fmt.Fprintf(&b, "- `%s` %s %s\n", iss.State, mdLink(fmt.Sprintf("#%d", iss.Number), iss.URL), iss.Title)
 			}
 			b.WriteString("\n")
 		}
@@ -160,11 +160,18 @@ func formatReleases(rels []model.Release) string {
 		if rel.Name != "" && rel.Name != rel.TagName {
 			label = fmt.Sprintf("%s — %s", rel.TagName, rel.Name)
 		}
-		return fmt.Sprintf("- [%s](%s)\n", label, rel.URL)
+		return fmt.Sprintf("- %s\n", mdLink(label, rel.URL))
 	}
 	newest, oldest := rels[0], rels[len(rels)-1]
-	return fmt.Sprintf("- **%d** releases ([%s](%s) … [%s](%s))\n",
-		len(rels), oldest.TagName, oldest.URL, newest.TagName, newest.URL)
+	return fmt.Sprintf("- **%d** releases (%s … %s)\n",
+		len(rels), mdLink(oldest.TagName, oldest.URL), mdLink(newest.TagName, newest.URL))
+}
+
+func mdLink(text, url string) string {
+	if url == "" {
+		return text
+	}
+	return fmt.Sprintf("[%s](%s)", text, url)
 }
 
 func writeWarningsFooter(b *strings.Builder, warnings []string) {
@@ -213,16 +220,17 @@ func writePR(b *strings.Builder, pr model.PullRequest, full bool) bool {
 		}
 	}
 
+	prRef := mdLink(fmt.Sprintf("#%d", pr.Number), pr.URL)
 	if len(details) == 0 {
-		fmt.Fprintf(b, "- **[#%d](%s)** `%s` **%s** · `+%d`/`-%d` · %d %s · %d %s\n",
-			pr.Number, pr.URL, pr.State, pr.Title, pr.Additions, pr.Deletions, pr.ChangedFiles, fileLabel, commits, commitLabel,
+		fmt.Fprintf(b, "- **%s** `%s` **%s** · `+%d`/`-%d` · %d %s · %d %s\n",
+			prRef, pr.State, pr.Title, pr.Additions, pr.Deletions, pr.ChangedFiles, fileLabel, commits, commitLabel,
 		)
 		return false
 	}
 
 	// Fold PR details by default in Vim/Neovim via marker folds in HTML comments.
-	fmt.Fprintf(b, "- **[#%d](%s)** `%s` **%s** · `+%d`/`-%d` · %d %s · %d %s <!-- {{{1 -->\n",
-		pr.Number, pr.URL, pr.State, pr.Title, pr.Additions, pr.Deletions, pr.ChangedFiles, fileLabel, commits, commitLabel,
+	fmt.Fprintf(b, "- **%s** `%s` **%s** · `+%d`/`-%d` · %d %s · %d %s <!-- {{{1 -->\n",
+		prRef, pr.State, pr.Title, pr.Additions, pr.Deletions, pr.ChangedFiles, fileLabel, commits, commitLabel,
 	)
 	for i, line := range details {
 		if i == len(details)-1 {
