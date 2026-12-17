@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/yuler/gh-recap/internal/model"
 )
@@ -185,12 +186,38 @@ type view struct {
 	moreRepos int
 }
 
+// nowFunc is the clock used to recognise a window that runs up to "now"; tests override it.
+var nowFunc = time.Now
+
+// isNaturalWindow reports whether the window covers whole calendar days: it starts at
+// local midnight and ends at the end of a day, or runs up to now (today, --days N).
+// Natural windows render as dates only; anything else shows the exact time.
+func isNaturalWindow(from, to time.Time) bool {
+	y, m, d := from.Date()
+	if !from.Equal(time.Date(y, m, d, 0, 0, 0, 0, from.Location())) {
+		return false
+	}
+	y, m, d = to.Date()
+	if to.Equal(time.Date(y, m, d+1, 0, 0, 0, 0, to.Location()).Add(-time.Nanosecond)) {
+		return true
+	}
+	ny, nm, nd := nowFunc().In(to.Location()).Date()
+	return y == ny && m == nm && d == nd
+}
+
 func buildView(r *model.Recap, opts Options) view {
-	from, to := r.From.Format("2006-01-02"), r.To.Format("2006-01-02")
-	date, order := from, strings.ReplaceAll(from, "-", "")
+	layout := "2006-01-02"
+	if !isNaturalWindow(r.From, r.To) {
+		layout = "2006-01-02 15:04"
+	}
+	from, to := r.From.Format(layout), r.To.Format(layout)
+	date := from
 	if from != to {
 		date = from + " → " + to
-		order += "-" + strings.ReplaceAll(to, "-", "")
+	}
+	order := strings.ReplaceAll(r.From.Format("2006-01-02"), "-", "")
+	if day := r.To.Format("2006-01-02"); day != r.From.Format("2006-01-02") {
+		order += "-" + strings.ReplaceAll(day, "-", "")
 	}
 	v := view{user: r.User, window: date, termDate: date, order: order, sum: r.Summary}
 	if r.Timezone != "" {
