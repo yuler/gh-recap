@@ -518,3 +518,39 @@ func validateXML(data []byte) error {
 		}
 	}
 }
+
+func TestBuildViewWindowLabel(t *testing.T) {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(s string) time.Time {
+		tm, err := time.ParseInLocation("2006-01-02 15:04:05.999999999", s, loc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tm
+	}
+	nowFunc = func() time.Time { return at("2026-12-17 09:20:00") }
+	defer func() { nowFunc = time.Now }()
+
+	cases := []struct {
+		name     string
+		from, to string
+		want     string
+		order    string
+	}{
+		{"today so far", "2026-12-17 00:00:00", "2026-12-17 09:18:00", "2026-12-17 · Asia/Shanghai", "20261217"},
+		{"full past day", "2026-12-16 00:00:00", "2026-12-16 23:59:59.999999999", "2026-12-16 · Asia/Shanghai", "20261216"},
+		{"last 7 days", "2026-12-11 00:00:00", "2026-12-17 09:18:00", "2026-12-11 → 2026-12-17 · Asia/Shanghai", "20261211-20261217"},
+		{"custom across days", "2026-12-16 18:00:00", "2026-12-17 09:18:00", "2026-12-16 18:00 → 2026-12-17 09:18 · Asia/Shanghai", "20261216-20261217"},
+		{"custom within a day", "2026-12-16 09:00:00", "2026-12-16 18:00:00", "2026-12-16 09:00 → 2026-12-16 18:00 · Asia/Shanghai", "20261216"},
+	}
+	for _, tc := range cases {
+		r := &model.Recap{User: "yuler", From: at(tc.from), To: at(tc.to), Timezone: "Asia/Shanghai"}
+		v := buildView(r, Options{})
+		if v.window != tc.want || v.order != tc.order {
+			t.Errorf("%s: window=%q order=%q, want %q %q", tc.name, v.window, v.order, tc.want, tc.order)
+		}
+	}
+}
